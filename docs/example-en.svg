@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="490" viewBox="0 0 1100 490">
+  <rect width="1100" height="490" rx="12" fill="#0a1623"/>
+  <rect width="1100" height="36" rx="12" fill="#14283b"/>
+  <circle cx="22" cy="18" r="6" fill="#ff5f57"/><circle cx="42" cy="18" r="6" fill="#febc2e"/><circle cx="62" cy="18" r="6" fill="#28c840"/>
+  <text x="550" y="23" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="14" fill="#8fb9cf">example with made-up data</text>
+  <text x="24" y="66" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">dns-resolver-checker 1.0.0 | my-vps | public IP: 203.0.113.10</text>
+  <text x="24" y="116" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#6fd3ea">--- DNS interception by the provider ---</text>
+  <text x="24" y="141" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">  </text>
+  <text x="40" y="141" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">YES</text>
+  <text x="80" y="141" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">: 192.0.2.53 answered (NOERROR), but there is no DNS there</text>
+  <text x="24" y="191" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#6fd3ea">--- Blocked sites (HTTPS) ---</text>
+  <text x="24" y="216" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">Site</text>
+  <text x="220" y="216" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">Provider&#x27;s DNS</text>
+  <text x="600" y="216" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">Network / TLS</text>
+  <text x="24" y="241" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-a.example</text>
+  <text x="220" y="241" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">ok</text>
+  <text x="600" y="241" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">available (200)</text>
+  <text x="24" y="266" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-b.example</text>
+  <text x="220" y="266" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">SPOOFED: stub address 10.10.10.10</text>
+  <text x="600" y="266" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">available (200)</text>
+  <text x="24" y="291" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-c.example</text>
+  <text x="220" y="291" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">ok</text>
+  <text x="600" y="291" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">DPI by SNI: this IP answers to another name</text>
+  <text x="24" y="316" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-d.example</text>
+  <text x="220" y="316" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">ok</text>
+  <text x="600" y="316" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">no TCP connection: blocked by IP</text>
+  <text x="24" y="341" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-e.example</text>
+  <text x="220" y="341" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">ok</text>
+  <text x="600" y="341" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">FREEZE after 16 KB (looks like DPI)</text>
+  <text x="24" y="391" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#6fd3ea">--- SUMMARY ---</text>
+  <text x="40" y="416" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">DNS spoofing:</text>
+  <text x="180" y="416" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-b.example</text>
+  <text x="360" y="416" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">DPI by SNI:</text>
+  <text x="480" y="416" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-c.example</text>
+  <text x="40" y="441" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">Blocked by IP:</text>
+  <text x="180" y="441" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-d.example</text>
+  <text x="360" y="441" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">Freeze:</text>
+  <text x="480" y="441" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-e.example</text>
+</svg>

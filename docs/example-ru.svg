@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="490" viewBox="0 0 1100 490">
+  <rect width="1100" height="490" rx="12" fill="#0a1623"/>
+  <rect width="1100" height="36" rx="12" fill="#14283b"/>
+  <circle cx="22" cy="18" r="6" fill="#ff5f57"/><circle cx="42" cy="18" r="6" fill="#febc2e"/><circle cx="62" cy="18" r="6" fill="#28c840"/>
+  <text x="550" y="23" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="14" fill="#8fb9cf">пример с выдуманными данными</text>
+  <text x="24" y="66" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">dns-resolver-checker 1.0.0 | my-vps | внешний IP: 203.0.113.10</text>
+  <text x="24" y="116" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#6fd3ea">--- Перехват DNS провайдером ---</text>
+  <text x="40" y="141" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">ДА</text>
+  <text x="70" y="141" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">: ответил 192.0.2.53 (NOERROR), а DNS там нет</text>
+  <text x="24" y="191" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#6fd3ea">--- Блокировки сайтов (HTTPS) ---</text>
+  <text x="24" y="216" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">Сайт</text>
+  <text x="220" y="216" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">DNS провайдера</text>
+  <text x="600" y="216" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">Сеть / TLS</text>
+  <text x="24" y="241" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-a.example</text>
+  <text x="220" y="241" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">ок</text>
+  <text x="600" y="241" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">доступен (200)</text>
+  <text x="24" y="266" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-b.example</text>
+  <text x="220" y="266" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">ПОДМЕНА: заглушка 10.10.10.10</text>
+  <text x="600" y="266" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">доступен (200)</text>
+  <text x="24" y="291" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-c.example</text>
+  <text x="220" y="291" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">ок</text>
+  <text x="600" y="291" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">DPI по SNI: с чужим именем этот IP отвечает</text>
+  <text x="24" y="316" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-d.example</text>
+  <text x="220" y="316" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">ок</text>
+  <text x="600" y="316" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">TCP не устанавливается: блок по IP</text>
+  <text x="24" y="341" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-e.example</text>
+  <text x="220" y="341" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#3fe0a8">ок</text>
+  <text x="600" y="341" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">ЗАВИСАНИЕ после 16 КБ (похоже на ТСПУ)</text>
+  <text x="24" y="391" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#6fd3ea">--- ИТОГ ---</text>
+  <text x="40" y="416" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">Подмена DNS:</text>
+  <text x="180" y="416" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-b.example</text>
+  <text x="360" y="416" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">DPI по SNI:</text>
+  <text x="480" y="416" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-c.example</text>
+  <text x="40" y="441" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">Блок по IP:</text>
+  <text x="180" y="441" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-d.example</text>
+  <text x="360" y="441" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#ff6b6b">Зависание:</text>
+  <text x="480" y="441" font-family="DejaVu Sans Mono, monospace" font-size="15" fill="#d7e6ef">site-e.example</text>
+</svg>

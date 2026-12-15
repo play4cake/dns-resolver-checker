@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: ShellCheck
+        run: |
+          shellcheck --shell=sh --severity=style dns-resolver-checker.sh
+          shellcheck tests/*.sh tools/*.sh
+
+      - name: Syntax in dash, bash and busybox
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq dash busybox-static
+          dash -n dns-resolver-checker.sh
+          bash --posix -n dns-resolver-checker.sh
+          busybox sh -n dns-resolver-checker.sh
+
+      - name: Help, version and bad arguments
+        run: |
+          sh dns-resolver-checker.sh --help | grep -q '^Usage'
+          sh dns-resolver-checker.sh --help --lang ru | grep -q '^Использование'
+          sh dns-resolver-checker.sh --version
+          code() { set +e; sh dns-resolver-checker.sh "$@" >/dev/null 2>&1; rc=$?; set -e; test "$rc" -eq 2; }
+          code --bogus
+          code --telegram
+          code --interval 5
+          code --lang de
+
+  test:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install dig and busybox
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq curl dnsutils busybox-static
+
+      - name: Every verdict (fake DNS and sites)
+        run: bash tests/verdicts.sh
+
+      - name: Telegram alerts and limits (fake Bot API, EN and RU)
+        run: SHOW=1 sh tests/telegram-alerts.sh
+
+      - name: Service mode, status page, healthcheck
+        run: sh tests/service-mode.sh
+
+  image:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [docker, podman]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: ${{ matrix.engine }} build -t localhost/checker:test .
+
+      # 0 - clean, 1 - something was found (fine for a GitHub runner), 2 - could not start
+      - name: One check, locked down like in compose.yaml and the Quadlet unit
+        run: |
+          set +e
+          ${{ matrix.engine }} run --rm --network host --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges localhost/checker:test
+          test $? -le 1
+
+      - name: Service mode and healthcheck
+        run: |
+          ${{ matrix.engine }} run -d --name checker --network host --read-only --tmpfs /tmp --cap-drop ALL \
+            --security-opt no-new-privileges localhost/checker:test \
+            --interval 3600 --start-delay 0 --quiet --status 127.0.0.1:1111 dns
+          sleep 25
+          ${{ matrix.engine }} logs checker
+          ${{ matrix.engine }} exec checker dns-resolver-checker --healthcheck
+          curl -fsS http://127.0.0.1:1111/status.json | python3 -m json.tool
+          ${{ matrix.engine }} rm -f checker

@@ -1,0 +1,12 @@
+# your servers and your bot token: never publish them
+targets*.conf*
+!targets.example.conf
+*.env
+*.env?*
+!*.env.example
+# editor leftovers
+*.bak
+*.old
+*.save
+*~
+*.sw?

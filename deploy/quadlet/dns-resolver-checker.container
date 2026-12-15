@@ -1,0 +1,47 @@
+# dns-resolver-checker for Podman (Quadlet, rootful). Install:
+#   install -m 644 dns-resolver-checker.container /etc/containers/systemd/
+#   install -d -m 700 /etc/dns-resolver-checker
+#   install -m 600 telegram.env /etc/dns-resolver-checker/telegram.env      # see telegram.env.example
+#   systemctl daemon-reload && systemctl start dns-resolver-checker
+#   journalctl -u dns-resolver-checker -f
+[Unit]
+Description=dns-resolver-checker: DNS and blocking checks with Telegram alerts
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=dns-resolver-checker
+Image=ghcr.io/play4cake/dns-resolver-checker:latest
+# new versions come with podman-auto-update.timer (if you turned it on)
+AutoUpdate=registry
+# network and DNS of the host, not the NAT of the container
+Network=host
+EnvironmentFile=/etc/dns-resolver-checker/telegram.env
+# Time zone of the alerts. The image has no tzdata, so the zones of the host are mounted read-only.
+Environment=TZ=Etc/UTC
+Volume=/usr/share/zoneinfo:/usr/share/zoneinfo:ro
+Volume=dns-resolver-checker-state:/state
+# your servers (uncomment if you have the file; it must be readable for everyone: chmod 644)
+# Volume=/etc/dns-resolver-checker/targets.conf:/etc/dns-resolver-checker/targets.conf:ro,Z
+Exec=--telegram --interval 3600 --quiet --status 127.0.0.1:1111
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+HealthCmd=dns-resolver-checker --healthcheck
+HealthInterval=1m
+HealthTimeout=10s
+HealthRetries=3
+HealthStartupCmd=dns-resolver-checker --healthcheck
+HealthStartupInterval=15s
+HealthStartupRetries=30
+HealthStartupSuccess=1
+LogDriver=journald
+
+[Service]
+Restart=always
+RestartSec=30
+# the first start downloads the image
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

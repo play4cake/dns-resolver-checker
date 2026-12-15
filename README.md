@@ -1,0 +1,484 @@
+<p align="center"><img src="docs/banner.png" alt="dns-resolver-checker" width="100%"></p>
+
+<p align="center"><a href="#english">🇬🇧 English</a> · <a href="#russian">🇷🇺 Русский</a></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/shell-POSIX_sh-4EAA25?logo=gnubash&logoColor=white" alt="POSIX sh">
+  <img src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
+  <img src="https://img.shields.io/badge/Podman-Quadlet-892CA0?logo=podman&logoColor=white" alt="Podman">
+  <img src="https://img.shields.io/badge/busybox_·_dash_·_bash-tested-00B5E2" alt="busybox, dash, bash">
+  <img src="https://img.shields.io/badge/Telegram-alerts-26A5E4?logo=telegram&logoColor=white" alt="Telegram">
+  <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT">
+</p>
+
+<a id="contents"></a>
+
+## 📖 Contents · Содержание
+
+| 🇬🇧 English | 🇷🇺 Русский |
+| --- | --- |
+| [🔎 dns-resolver-checker](#english) | [🔎 dns-resolver-checker](#russian) |
+| [✨ What it finds](#en-what-it-finds) | [✨ Что находит](#ru-what-it-finds) |
+| [🚀 Quick start](#en-quick-start) | [🚀 Быстрый старт](#ru-quick-start) |
+| [📋 How to read the result](#en-how-to-read) | [📋 Как читать результат](#ru-how-to-read) |
+| [🔔 Monitoring with Telegram](#en-monitoring) | [🔔 Мониторинг с Telegram](#ru-monitoring) |
+| [🐳 Docker](#en-docker) | [🐳 Docker](#ru-docker) |
+| [🦭 Podman](#en-podman) | [🦭 Podman](#ru-podman) |
+| [📊 Status page](#en-status-page) | [📊 Страница статуса](#ru-status-page) |
+| [🖥️ Your own servers](#en-your-servers) | [🖥️ Свои серверы](#ru-your-servers) |
+| [⚙️ Settings](#en-settings) | [⚙️ Настройки](#ru-settings) |
+| [🧠 How it works](#en-how-it-works) | [🧠 Как это работает](#ru-how-it-works) |
+| [🔒 Privacy and safety](#en-privacy) | [🔒 Приватность и безопасность](#ru-privacy) |
+| [❓ Problems](#en-problems) | [❓ Если что-то не так](#ru-problems) |
+| [📄 License](#en-license) | [📄 Лицензия](#ru-license) |
+
+<a id="english"></a>
+
+# 🔎 dns-resolver-checker
+
+A site does not open. Is it the DNS, the provider's filter, the IP address, or is the site just down? This script answers with one command.
+
+It is a single shell file for Linux. It runs on a server, a PC or a router, in Docker or Podman, and it can also keep watching and write to Telegram when something new gets blocked.
+
+<p align="center"><img src="docs/example-en.png" alt="Example output" width="100%"></p>
+
+<a id="en-what-it-finds"></a>
+## ✨ What it finds
+
+- 🕵️ **DNS interception.** You ask 8.8.8.8, but somebody else answers.
+- 🎭 **DNS spoofing.** The provider's DNS gives a false address or none at all.
+- 🔇 **Closed DNS.** No public resolver answers at all.
+- ✂️ **DPI by SNI.** The connection is cut because of the site name.
+- 🚫 **IP blocking.** The address itself is not reachable.
+- 🧊 **The 16 KB freeze.** A page starts to load and stops after about 16 KB.
+- 🔓 **A wrong certificate.** Somebody replaces the encrypted connection (MITM).
+- ⚖️ **HTTP 451.** The site itself refuses to open for legal reasons.
+- 📍 **Your own servers.** SSH, TCP ports and HTTPS, checked from where you are.
+
+It only looks. It does not change your DNS or network, and it does not get around any blocking.
+
+<a id="en-quick-start"></a>
+## 🚀 Quick start
+
+In a container:
+
+```sh
+docker run --rm --network host ghcr.io/play4cake/dns-resolver-checker
+podman run --rm --network host ghcr.io/play4cake/dns-resolver-checker
+```
+
+`--network host` matters: we check the network of your machine and not the one inside the container. On Docker Desktop (Windows, Mac) the container lives in a virtual machine, so use the script there instead.
+
+Or just the script:
+
+```sh
+curl -fsSLO https://github.com/play4cake/dns-resolver-checker/releases/latest/download/dns-resolver-checker.sh
+sh dns-resolver-checker.sh
+```
+
+It needs `curl` and `drill` (or `dig`). No root. It is tested in the busybox shell that routers have, but not on every router.
+
+| System | Install |
+|---|---|
+| OpenWrt | `opkg update && opkg install curl drill` |
+| Keenetic (Entware) | `opkg install curl drill` |
+| Alpine | `apk add curl drill` |
+| Debian / Ubuntu | `apt install curl ldnsutils` |
+| Fedora / Rocky / Alma | `dnf install curl ldns-utils` |
+
+Only some sections, or your own list of sites:
+
+```sh
+sh dns-resolver-checker.sh dns sites
+SITES="example.org example.net" sh dns-resolver-checker.sh sites
+sh dns-resolver-checker.sh --lang ru        # output in Russian
+```
+
+<a id="en-how-to-read"></a>
+## 📋 How to read the result
+
+| You see | It means |
+|---|---|
+| `SPOOFED: the provider gives no IP` or `stub address` | The provider's DNS lies about this site |
+| `SPOOFED: wrong certificate` | The DNS leads to somebody else's server |
+| `DPI by SNI` | This site name is cut, but the same IP answers to another name |
+| `TLS fails with any name`, `no TCP connection` | Probably blocked by IP, or the server is down |
+| `FREEZE after N KB` | The connection stops after the first 16–20 KB |
+| `WRONG certificate` | Somebody replaces TLS on the way, or the site has a self-signed or expired certificate. Don't type passwords there |
+| `no answer from the provider's DNS` | The DNS is silent about this name, two times in a row |
+| `fake IP 198.18...` | Your router or PC runs a local proxy that invents addresses. DNS can't be checked here |
+| `blocked by law (HTTP 451)` | The site itself refuses to open |
+| `available (answer 403)` | The site works, it just doesn't like such requests. This is not blocking |
+| `slow: timeout after N KB` | A big page did not load in time. Try a longer `-t` |
+
+The last part, **SUMMARY**, lists everything that was found. Exit codes: `0` no problems, `1` something was found, `2` could not start.
+
+<a id="en-monitoring"></a>
+## 🔔 Monitoring with Telegram
+
+With `--interval 3600 --telegram` it checks once an hour and writes only about **new** problems:
+
+```
+🟡 DNS · new problems
+🖥 my-vps · 203.0.113.10 (NL) · 01.02 12:00
+✂️ DPI: site-c.example
+🚫 IP block: site-d.example
+📊 MEDIUM · 2 problems · 2 checks in a row
+```
+
+- A problem must last **2 checks in a row**, so one lost packet does not wake you up.
+- At most one message an hour. If a problem is still there, it comes with the next check.
+- The same set of problems is not repeated for a day. If it was fixed, broke again and is still broken after that day, you get a new message. Want it sooner? Lower `TG_SAME_HOURS`.
+- Want to hear about fixes too? Set `TG_OK_MESSAGES=1`.
+
+**Make a bot:** write `/newbot` to [@BotFather](https://t.me/BotFather) and copy the token. Then write anything to your bot and open `https://api.telegram.org/bot<TOKEN>/getUpdates`: your chat ID is in `chat.id`.
+
+> 🔑 The token is a password for your bot. Keep `telegram.env` private (`chmod 600`). This repo's `.gitignore` already skips it.
+
+<a id="en-docker"></a>
+## 🐳 Docker
+
+```sh
+git clone https://github.com/play4cake/dns-resolver-checker.git
+cd dns-resolver-checker
+cp telegram.env.example telegram.env && chmod 600 telegram.env   # put your token and chat ID
+docker compose run --rm monitor --test-telegram                  # test message
+docker compose up -d monitor
+docker compose logs -f monitor
+```
+
+Update: `docker compose pull && docker compose up -d monitor`. Remove: `docker compose down -v`.
+
+<a id="en-podman"></a>
+## 🦭 Podman
+
+`podman compose` works with the same file. For a server there is a Quadlet unit, so systemd starts it on boot:
+
+```sh
+sudo install -d -m 700 /etc/dns-resolver-checker
+sudo install -m 600 telegram.env /etc/dns-resolver-checker/telegram.env
+sudo install -m 644 deploy/quadlet/dns-resolver-checker.container /etc/containers/systemd/
+sudo systemctl daemon-reload
+sudo systemctl start dns-resolver-checker
+journalctl -u dns-resolver-checker -f
+```
+
+The time in alerts is UTC. Change `TZ=` in the unit to your zone, for example `Europe/Berlin`.
+
+Remove: stop the service, delete the unit and `/etc/dns-resolver-checker`, then `systemctl daemon-reload` and `podman volume rm dns-resolver-checker-state`.
+
+<a id="en-status-page"></a>
+## 📊 Status page
+
+With `--status 127.0.0.1:1111` the service shows its last result:
+
+```sh
+curl -s http://127.0.0.1:1111/status.json
+curl -s http://127.0.0.1:1111/status.txt
+```
+
+- It listens only on `127.0.0.1`, so nobody outside can see it. The page shows your public IP and the names of your servers: think twice before you open it with `0.0.0.0`.
+- For **Uptime Kuma** use a *HTTP(s) - Keyword* monitor with the keyword `"ok":true`.
+- The container healthcheck uses `--healthcheck`: healthy means the last check is fresh and the page answers.
+
+<a id="en-your-servers"></a>
+## 🖥️ Your own servers
+
+Copy `targets.example.conf` to `targets.conf` and put your servers there:
+
+```
+# NAME        CHECK  HOST           PARAMETER
+my-vps-ssh    ssh    203.0.113.10   22            # TCP + SSH banner
+my-panel      tcp    203.0.113.10   8443          # only TCP
+my-site       https  example.org    203.0.113.10  # straight to your server, past DNS and CDN
+my-site-cdn   https  example.org    -             # normal DNS
+```
+
+The script finds `targets.conf` next to itself or in `/etc/dns-resolver-checker/`, or you can use `-c FILE`. If a line has a mistake, the script stops and shows its number. In containers uncomment the `targets.conf` line in `compose.yaml` or in the Quadlet unit. The file must be readable for everyone (`chmod 644`), because the container does not run as root.
+
+<a id="en-settings"></a>
+## ⚙️ Settings
+
+`sh dns-resolver-checker.sh --help` shows all options. The main ones:
+
+| Option | Variable | Default | What it does |
+|---|---|---|---|
+| `--lang` | `UI_LANG` | `en` | language: `en` or `ru` |
+| | `SITES` | 14 popular sites | sites to check, separated by spaces, a path is allowed |
+| | `DNS_SERVERS` | 12 public resolvers | `Name\|IP` pairs, separated by spaces |
+| `--timeout` | `TIMEOUT` | `8` | seconds for one request |
+| `--parallel` | `PARALLEL` | `4` | checks at the same time |
+| `--interval` | | off | service mode: seconds between checks |
+| `--align` | `ALIGN=1` | off | check by the clock, for example exactly at :00 |
+| `--start-delay` | `START_DELAY` | `300` | wait before the first check in service mode |
+| `--confirm` | | `2` | checks in a row before an alert |
+| | `TG_MIN_GAP` | `3600` | seconds between messages |
+| | `TG_SAME_HOURS` | `24` | hours before the same set is repeated |
+| | `TG_API_URL` | Telegram | your own Bot API server |
+
+<a id="en-how-it-works"></a>
+## 🧠 How it works
+
+**DNS interception.** Three signs:
+
+1. A query to `192.0.2.53`. This address is reserved for documentation and has no DNS server. Any answer means that all DNS traffic is redirected.
+2. Cloudflare and Quad9 can say who they are (`id.server`), and Google has to come from Google's networks.
+3. Every resolver has its own address for talking to the internet. If two different companies share one, somebody stands in between.
+
+**Sites.** DNS and network are checked separately. The answer of your DNS is compared with DNS-over-HTTPS. A different address is fine if the certificate there is valid, that's how CDNs work. Then the script connects to the real address, so a DNS problem can't hide a network one. If TLS fails, it tries the same IP with the name `example.com`: if that works, the name is what gets blocked.
+
+A lost packet is not a block, so every DNS query without an answer is sent twice. Of each page the script reads at most 128 KB, about 2 MB for the whole run. The 16 KB freeze can be seen only on pages bigger than that, so the table shows the size.
+
+**Limits.** These are good guesses and not proof. Only IPv4, no UDP services. Some CDNs refuse unknown names, and then DPI looks like an IP block. The result depends on where you run it: a router and a server may see different things.
+
+<a id="en-privacy"></a>
+## 🔒 Privacy and safety
+
+- The script sends DNS queries to the public resolvers from the list and to `192.0.2.53`, sends the site names to Cloudflare (or Google) over DNS-over-HTTPS, opens the sites from `SITES` plus `example.com` and `ya.ru`, and asks Cloudflare (`1.1.1.1`) for your public IP. No statistics, nothing goes to the author.
+- Telegram is used only with `--telegram`. The message has your host name, public IP and the list of problems.
+- The bot token and the messages are not visible in the process list.
+- The container runs without root. `compose.yaml` and the Quadlet unit also drop all capabilities and make the file system read-only.
+- Before you post your output somewhere, hide your public IP and server names.
+
+<a id="en-problems"></a>
+## ❓ Problems
+
+- 📭 **No Telegram messages.** Run `--test-telegram`. No message also means no new problems, see the logs.
+- 🌐 **`DoH not available`.** 1.1.1.1 and 8.8.8.8 are both blocked, so there is nothing to compare your DNS with. The rest still works.
+- 🔁 **Everything is "blocked by IP".** Check that your internet works at all and that a firewall does not cut outgoing connections.
+- 🩺 **The container is `unhealthy`.** See the logs. Most often port 1111 is busy: choose another one in `--status`.
+
+Found a bug or a false alarm? Open an [issue](https://github.com/play4cake/dns-resolver-checker/issues) with the output, without your IP.
+
+<a id="en-license"></a>
+## 📄 License
+
+[MIT](LICENSE). Please use it only to check your own connection and your own servers.
+
+<p align="right"><a href="#contents">⬆️ Contents</a></p>
+
+---
+
+<a id="russian"></a>
+
+# 🔎 dns-resolver-checker
+
+Сайт не открывается. Виноват DNS, фильтр провайдера, адрес или сайт просто лежит? Скрипт отвечает на это одной командой.
+
+Это один shell-файл для Linux. Он работает на сервере, ПК и роутере, в Docker и Podman. Ещё он умеет следить постоянно и писать в Telegram, когда блокируется что-то новое.
+
+<p align="center"><img src="docs/example-ru.png" alt="Пример вывода" width="100%"></p>
+
+<a id="ru-what-it-finds"></a>
+## ✨ Что находит
+
+- 🕵️ **Перехват DNS.** Вы спрашиваете 8.8.8.8, а отвечает кто-то другой.
+- 🎭 **Подмена DNS.** DNS провайдера даёт ложный адрес или не даёт никакого.
+- 🔇 **Закрытый DNS.** Не отвечает ни один публичный резолвер.
+- ✂️ **DPI по SNI.** Соединение рвут из-за имени сайта.
+- 🚫 **Блок по IP.** Недоступен сам адрес.
+- 🧊 **Зависание после 16 КБ.** Страница начинает грузиться и замирает примерно на 16 КБ.
+- 🔓 **Чужой сертификат.** Кто-то подменяет зашифрованное соединение (MITM).
+- ⚖️ **HTTP 451.** Сайт сам отказывается открываться по закону.
+- 📍 **Свои серверы.** SSH, TCP-порты и HTTPS с того места, где вы находитесь.
+
+Скрипт только смотрит. Он не меняет ваш DNS и сеть и не обходит блокировки.
+
+<a id="ru-quick-start"></a>
+## 🚀 Быстрый старт
+
+В контейнере:
+
+```sh
+docker run --rm --network host ghcr.io/play4cake/dns-resolver-checker --lang ru
+podman run --rm --network host ghcr.io/play4cake/dns-resolver-checker --lang ru
+```
+
+`--network host` важен: проверяется сеть вашей машины, а не сеть внутри контейнера. В Docker Desktop (Windows, Mac) контейнер живёт в виртуальной машине, там лучше запускать сам скрипт.
+
+Или просто скрипт:
+
+```sh
+curl -fsSLO https://github.com/play4cake/dns-resolver-checker/releases/latest/download/dns-resolver-checker.sh
+sh dns-resolver-checker.sh --lang ru
+```
+
+Нужны `curl` и `drill` (или `dig`). Root не нужен. Скрипт проверен в оболочке busybox, которая стоит на роутерах, но не на каждом роутере.
+
+| Система | Установка |
+|---|---|
+| OpenWrt | `opkg update && opkg install curl drill` |
+| Keenetic (Entware) | `opkg install curl drill` |
+| Alpine | `apk add curl drill` |
+| Debian / Ubuntu | `apt install curl ldnsutils` |
+| Fedora / Rocky / Alma | `dnf install curl ldns-utils` |
+
+Только нужные разделы или свой список сайтов:
+
+```sh
+sh dns-resolver-checker.sh --lang ru dns sites
+SITES="example.org example.net" sh dns-resolver-checker.sh --lang ru sites
+```
+
+<a id="ru-how-to-read"></a>
+## 📋 Как читать результат
+
+| Что видно | Что это значит |
+|---|---|
+| `ПОДМЕНА: провайдер не отдаёт IP` или `заглушка` | DNS провайдера врёт про этот сайт |
+| `ПОДМЕНА: чужой сертификат` | DNS ведёт на чужой сервер |
+| `DPI по SNI` | Это имя сайта режут, а тот же IP с другим именем отвечает |
+| `TLS не проходит ни с каким именем`, `TCP не устанавливается` | Вероятно, блок по IP, или сервер лежит |
+| `ЗАВИСАНИЕ после N КБ` | Соединение замирает после первых 16–20 КБ |
+| `ЧУЖОЙ сертификат` | Кто-то подменяет TLS по пути, или у сайта самоподписанный или просроченный сертификат. Не вводите там пароли |
+| `DNS провайдера не ответил` | DNS молчит про это имя, два раза подряд |
+| `фиктивный IP 198.18...` | На роутере или ПК работает локальный прокси, который выдумывает адреса. DNS тут не проверить |
+| `БЛОК по закону (HTTP 451)` | Сайт сам отказывается открываться |
+| `доступен (ответ 403)` | Сайт работает, просто не любит такие запросы. Это не блокировка |
+| `медленно: таймаут после N КБ` | Большая страница не успела загрузиться. Увеличьте `-t` |
+
+В конце, в разделе **ИТОГ**, перечислено всё найденное. Коды выхода: `0` проблем нет, `1` что-то найдено, `2` не удалось запустить.
+
+<a id="ru-monitoring"></a>
+## 🔔 Мониторинг с Telegram
+
+С опциями `--interval 3600 --telegram` скрипт проверяет раз в час и пишет только о **новых** проблемах:
+
+```
+🟡 DNS · новые проблемы
+🖥 my-vps · 203.0.113.10 (NL) · 01.02 12:00
+✂️ DPI: site-c.example
+🚫 Блок IP: site-d.example
+📊 СРЕДНИЙ · 2 проблемы · 2 проверки подряд
+```
+
+- Проблема должна продержаться **2 проверки подряд**, чтобы один потерянный пакет не будил вас ночью.
+- Не больше одного сообщения в час. Если проблема ещё держится, она придёт со следующей проверкой.
+- Тот же набор проблем не повторяется сутки. Если всё починилось, сломалось снова и через сутки ещё не работает, придёт новое сообщение. Нужно быстрее? Уменьшите `TG_SAME_HOURS`.
+- Хотите знать и об исправлениях? Поставьте `TG_OK_MESSAGES=1`.
+
+**Как сделать бота:** напишите `/newbot` боту [@BotFather](https://t.me/BotFather) и скопируйте токен. Потом напишите что угодно своему боту и откройте `https://api.telegram.org/bot<TOKEN>/getUpdates`: ID чата лежит в `chat.id`.
+
+> 🔑 Токен это пароль от вашего бота. Храните `telegram.env` закрытым (`chmod 600`). `.gitignore` этого репозитория его уже пропускает.
+
+<a id="ru-docker"></a>
+## 🐳 Docker
+
+```sh
+git clone https://github.com/play4cake/dns-resolver-checker.git
+cd dns-resolver-checker
+cp telegram.env.example telegram.env && chmod 600 telegram.env   # впишите токен, ID чата и UI_LANG=ru
+docker compose run --rm monitor --test-telegram                  # тестовое сообщение
+docker compose up -d monitor
+docker compose logs -f monitor
+```
+
+Обновить: `docker compose pull && docker compose up -d monitor`. Удалить: `docker compose down -v`.
+
+<a id="ru-podman"></a>
+## 🦭 Podman
+
+`podman compose` работает с тем же файлом. Для сервера есть Quadlet-юнит, и systemd сам запускает его после перезагрузки:
+
+```sh
+sudo install -d -m 700 /etc/dns-resolver-checker
+sudo install -m 600 telegram.env /etc/dns-resolver-checker/telegram.env
+sudo install -m 644 deploy/quadlet/dns-resolver-checker.container /etc/containers/systemd/
+sudo systemctl daemon-reload
+sudo systemctl start dns-resolver-checker
+journalctl -u dns-resolver-checker -f
+```
+
+Время в алертах в UTC. Поменяйте `TZ=` в юните на свой пояс, например `Europe/Moscow`.
+
+Удалить: остановите службу, удалите юнит и `/etc/dns-resolver-checker`, затем `systemctl daemon-reload` и `podman volume rm dns-resolver-checker-state`.
+
+<a id="ru-status-page"></a>
+## 📊 Страница статуса
+
+С опцией `--status 127.0.0.1:1111` сервис показывает последний результат:
+
+```sh
+curl -s http://127.0.0.1:1111/status.json
+curl -s http://127.0.0.1:1111/status.txt
+```
+
+- Она слушает только `127.0.0.1`, снаружи её не видно. На странице есть ваш внешний IP и имена серверов, поэтому подумайте дважды, прежде чем открывать её через `0.0.0.0`.
+- Для **Uptime Kuma** подойдёт монитор *HTTP(s) - Keyword* с ключевым словом `"ok":true`.
+- Проверка здоровья контейнера работает через `--healthcheck`: healthy значит, что последняя проверка свежая и страница отвечает.
+
+<a id="ru-your-servers"></a>
+## 🖥️ Свои серверы
+
+Скопируйте `targets.example.conf` в `targets.conf` и впишите свои серверы:
+
+```
+# ИМЯ         ВИД    ХОСТ           ПАРАМЕТР
+my-vps-ssh    ssh    203.0.113.10   22            # TCP + баннер SSH
+my-panel      tcp    203.0.113.10   8443          # только TCP
+my-site       https  example.org    203.0.113.10  # прямо на ваш сервер, мимо DNS и CDN
+my-site-cdn   https  example.org    -             # обычный DNS
+```
+
+Скрипт ищет `targets.conf` рядом с собой или в `/etc/dns-resolver-checker/`, или укажите его через `-c FILE`. Если в строке ошибка, скрипт остановится и назовёт её номер. Для контейнера раскомментируйте строку с `targets.conf` в `compose.yaml` или в Quadlet-юните. Файл должен быть доступен на чтение всем (`chmod 644`), потому что контейнер работает не от root.
+
+<a id="ru-settings"></a>
+## ⚙️ Настройки
+
+Все опции покажет `sh dns-resolver-checker.sh --help --lang ru`. Главные:
+
+| Опция | Переменная | По умолчанию | Что делает |
+|---|---|---|---|
+| `--lang` | `UI_LANG` | `en` | язык: `en` или `ru` |
+| | `SITES` | 14 популярных сайтов | какие сайты проверять, через пробел, можно с путём |
+| | `DNS_SERVERS` | 12 публичных резолверов | пары `Имя\|IP` через пробел |
+| `--timeout` | `TIMEOUT` | `8` | секунд на один запрос |
+| `--parallel` | `PARALLEL` | `4` | сколько проверок одновременно |
+| `--interval` | | выключено | режим сервиса: секунд между проверками |
+| `--align` | `ALIGN=1` | выключено | проверять по часам, например ровно в :00 |
+| `--start-delay` | `START_DELAY` | `300` | пауза перед первой проверкой в режиме сервиса |
+| `--confirm` | | `2` | сколько проверок подряд до алерта |
+| | `TG_MIN_GAP` | `3600` | секунд между сообщениями |
+| | `TG_SAME_HOURS` | `24` | через сколько часов повторять тот же набор |
+| | `TG_API_URL` | Telegram | свой сервер Bot API |
+
+<a id="ru-how-it-works"></a>
+## 🧠 Как это работает
+
+**Перехват DNS.** Есть три признака:
+
+1. Запрос на `192.0.2.53`. Этот адрес отведён для документации, DNS-сервера там нет. Любой ответ значит, что весь DNS-трафик заворачивают.
+2. Cloudflare и Quad9 умеют говорить, кто они (`id.server`), а Google должен приходить из сетей Google.
+3. У каждого резолвера свой адрес для выхода в интернет. Если он общий у двух разных компаний, между вами кто-то стоит.
+
+**Сайты.** DNS и сеть проверяются отдельно. Ответ вашего DNS сравнивается с DNS-over-HTTPS. Другой адрес это нормально, если сертификат там верный: так работают CDN. Потом скрипт подключается к настоящему адресу, чтобы проблема с DNS не скрывала проблему с сетью. Если TLS не проходит, он пробует тот же IP с именем `example.com`: если так работает, значит, блокируют именно имя.
+
+Потерянный пакет это ещё не блокировка, поэтому DNS-запрос без ответа отправляется второй раз. От каждой страницы читается не больше 128 КБ, за весь прогон около 2 МБ. Зависание на 16 КБ видно только на страницах больше этого размера, поэтому в таблице есть размер.
+
+**Ограничения.** Это хорошие догадки, а не доказательства. Только IPv4, без UDP-сервисов. Некоторые CDN отклоняют незнакомые имена, и тогда DPI выглядит как блок по IP. Результат зависит от места запуска: роутер и сервер могут видеть разное.
+
+<a id="ru-privacy"></a>
+## 🔒 Приватность и безопасность
+
+- Скрипт отправляет DNS-запросы публичным резолверам из списка и на `192.0.2.53`, передаёт имена сайтов в Cloudflare (или Google) через DNS-over-HTTPS, открывает сайты из `SITES`, а ещё `example.com` и `ya.ru`, и узнаёт ваш внешний IP у Cloudflare (`1.1.1.1`). Статистики нет, автору ничего не уходит.
+- Telegram используется только с `--telegram`. В сообщении есть имя хоста, внешний IP и список проблем.
+- Токен бота и сообщения не видны в списке процессов.
+- Контейнер работает без root. `compose.yaml` и Quadlet-юнит ещё забирают все особые права и делают файловую систему доступной только для чтения.
+- Прежде чем выкладывать куда-то вывод, скройте свой внешний IP и имена серверов.
+
+<a id="ru-problems"></a>
+## ❓ Если что-то не так
+
+- 📭 **Нет сообщений в Telegram.** Запустите `--test-telegram`. Тишина может значить и то, что новых проблем нет, посмотрите логи.
+- 🌐 **`DoH недоступен`.** Заблокированы и 1.1.1.1, и 8.8.8.8, поэтому сравнить ваш DNS не с чем. Остальное работает.
+- 🔁 **Всё подряд «блок по IP».** Проверьте, что интернет вообще есть и что брандмауэр не режет исходящие соединения.
+- 🩺 **Контейнер `unhealthy`.** Посмотрите логи. Чаще всего занят порт 1111: выберите другой в `--status`.
+
+Нашли ошибку или ложную тревогу? Откройте [issue](https://github.com/play4cake/dns-resolver-checker/issues) и приложите вывод, но без своего IP.
+
+<a id="ru-license"></a>
+## 📄 Лицензия
+
+[MIT](LICENSE). Пожалуйста, проверяйте только своё подключение и свои серверы.
+
+<p align="right"><a href="#contents">⬆️ К содержанию</a></p>

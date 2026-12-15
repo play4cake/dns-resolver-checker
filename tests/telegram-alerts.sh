@@ -1,0 +1,54 @@
+#!/bin/sh
+# Alerts and their limits against a fake Bot API, in English and Russian, in every shell that is installed.
+# A closed local port plays the role of a broken server. Nothing is sent to the real Telegram.
+set -eu
+cd "$(dirname "$0")/.."
+tmp=$(mktemp -d)
+port=8099
+python3 tests/mock_bot_api.py "$port" "$tmp/tg.log" & mock=$!
+trap 'kill "$mock" 2>/dev/null; rm -rf "$tmp"' EXIT
+sleep 1
+export TG_BOT_TOKEN=1:test TG_CHAT_ID=1 HOST_LABEL=ci TG_API_URL="http://127.0.0.1:$port" TG_MIN_GAP=0
+printf 'demo tcp 127.0.0.1 9\n' > "$tmp/bad.conf"
+: > "$tmp/good.conf"
+
+run() {   # SHELL LANG - broken twice (confirmed), then fixed twice
+  rm -rf "$tmp/state" "$tmp/tg.log"; : > "$tmp/tg.log"
+  for c in bad bad good good; do
+    $1 dns-resolver-checker.sh --lang "$2" --telegram -q -c "$tmp/$c.conf" --state-dir "$tmp/state" targets >/dev/null || true
+  done
+}
+expect() { [ "$(grep -c '^===' "$tmp/tg.log")" -eq "$1" ] || { echo "FAIL: expected $1 messages"; cat "$tmp/tg.log"; exit 1; }; }
+
+for shell in "sh" "bash" "busybox sh"; do
+  command -v "${shell%% *}" >/dev/null 2>&1 || continue
+  for lang in en ru; do
+    case "$lang" in en) new="new problems" fixed="all fixed" ;; ru) new="новые проблемы" fixed="всё исправилось" ;; esac
+    TG_OK_MESSAGES=0 run "$shell" "$lang"
+    expect 1; grep -q "^🔴.*$new" "$tmp/tg.log"
+    TG_OK_MESSAGES=1 run "$shell" "$lang"
+    expect 3; grep -q '^▶' "$tmp/tg.log"; grep -q "^🔴.*$new" "$tmp/tg.log"; grep -q "^🟢.*$fixed" "$tmp/tg.log"
+    echo "ok: $shell, $lang"
+  done
+done
+[ "${SHOW:-0}" = 1 ] && cat "$tmp/tg.log"
+
+# limits: one run at a time, so we can change the clock of the saved state in between
+one() { sh dns-resolver-checker.sh --telegram -q -c "$tmp/$1.conf" --state-dir "$tmp/state" targets >/dev/null 2>&1 || true; }
+fresh() { rm -rf "$tmp/state"; : > "$tmp/tg.log"; }
+
+fresh; one bad; one bad; expect 1; one good; one good; one bad; one bad; expect 1        # the same set again: silent for a day
+awk '{ print $1, $2 - 90000 }' "$tmp/state/sent_sig" > "$tmp/sig"; cp "$tmp/sig" "$tmp/state/sent_sig"
+one bad; expect 2                                                                       # a day is over and it is still broken
+one bad; expect 2
+echo "ok: TG_SAME_HOURS"
+
+fresh; printf 'demo2 tcp 127.0.0.1 9\n' > "$tmp/bad2.conf"; export TG_MIN_GAP=3600
+one bad; one bad; expect 1; one bad2; one bad2; expect 1                                 # too early for the next message
+echo 0 > "$tmp/state/sent_at"; one bad2; expect 2; grep -q demo2 "$tmp/tg.log"
+echo "ok: TG_MIN_GAP"
+
+export TG_MIN_GAP=0; fresh; url=$TG_API_URL
+export TG_API_URL="http://127.0.0.1:1"; one bad; one bad; expect 0                       # Telegram is down ...
+export TG_API_URL="$url"; one bad; expect 1                                             # ... and the message is not lost
+echo "ok: Telegram is down"
