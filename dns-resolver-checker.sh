@@ -713,7 +713,9 @@ cat_sev() { case "$1" in targets|mitm|intercept) echo 3 ;; nodns|dnsspoof|dpi|ip
 sev_word()  { case "$1" in 3) t HIGH ВЫСОКИЙ ;; 2) t MEDIUM СРЕДНИЙ ;; *) t LOW НИЗКИЙ ;; esac; }
 sev_color() { case "$1" in 3) say "🔴" ;; 2) say "🟡" ;; *) say "🔵" ;; esac; }
 max_sev() {   # FILE("category|what") -> 0..3
-  m=0; for c in $(cut -d'|' -f1 "$1" | sort -u); do s=$(cat_sev "$c"); [ "$s" -gt "$m" ] && m=$s; done; say "$m"
+  m=0
+  # shellcheck disable=SC2013  # categories are single words
+  for c in $(cut -d'|' -f1 "$1" | sort -u); do s=$(cat_sev "$c"); [ "$s" -gt "$m" ] && m=$s; done; say "$m"
 }
 fmt_dur() {   # SECONDS -> "2 d 4 h" / "3 h 10 min" / "25 min"
   awk -v s="${1:-0}" -v D="$(t d д)" -v H="$(t h ч)" -v M="$(t min мин)" 'BEGIN {
@@ -897,6 +899,7 @@ write_health() {   # FRESH_UNTIL(epoch)
 status_dir_ok() {
   [ -L "$STATUS_DIR" ] && return 1
   mkdir "$STATUS_DIR" 2>/dev/null || [ -d "$STATUS_DIR" ] || return 1
+  # shellcheck disable=SC2012  # only the mode and the owner are read; busybox has no stat/find -printf everywhere
   ls -ldn "$STATUS_DIR" | awk -v me="$(id -u)" '{ exit !($3 == me && substr($1, 6, 1) != "w" && substr($1, 9, 1) != "w") }'
 }
 write_status() {

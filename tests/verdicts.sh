@@ -47,6 +47,7 @@ for shell in dash "bash --posix" "busybox sh"; do
   # a status folder that others can write to is refused
   mkdir -m 777 "$tmp/www"; ln -s "$tmp/www" "$tmp/link"
   for d in www link; do
+    # shellcheck disable=SC2086  # "bash --posix" is two words
     STATUS_DIR="$tmp/$d" timeout 4 $shell dns-resolver-checker.sh -i 60 --start-delay 30 -c "$tmp/none.conf" targets > "$tmp/out" 2>&1 || true
     has "not a safe folder"; [[ -z "$(ls "$tmp/www")" ]] || fail "wrote to an unsafe folder"
   done
