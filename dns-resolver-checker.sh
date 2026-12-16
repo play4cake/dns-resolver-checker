@@ -713,8 +713,9 @@ cat_sev() { case "$1" in targets|mitm|intercept) echo 3 ;; nodns|dnsspoof|dpi|ip
 sev_word()  { case "$1" in 3) t HIGH ВЫСОКИЙ ;; 2) t MEDIUM СРЕДНИЙ ;; *) t LOW НИЗКИЙ ;; esac; }
 sev_color() { case "$1" in 3) say "🔴" ;; 2) say "🟡" ;; *) say "🔵" ;; esac; }
 max_sev() {   # FILE("category|what") -> 0..3
+  m=0
   # shellcheck disable=SC2013  # categories are single words
-  m=0; for c in $(cut -d'|' -f1 "$1" | sort -u); do s=$(cat_sev "$c"); [ "$s" -gt "$m" ] && m=$s; done; say "$m"
+  for c in $(cut -d'|' -f1 "$1" | sort -u); do s=$(cat_sev "$c"); [ "$s" -gt "$m" ] && m=$s; done; say "$m"
 }
 fmt_dur() {   # SECONDS -> "2 d 4 h" / "3 h 10 min" / "25 min"
   awk -v s="${1:-0}" -v D="$(t d д)" -v H="$(t h ч)" -v M="$(t min мин)" 'BEGIN {
