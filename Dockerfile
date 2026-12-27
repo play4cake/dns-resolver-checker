@@ -2,7 +2,7 @@
 #   one check:   docker run --rm --network host ghcr.io/play4cake/dns-resolver-checker
 #   monitoring:  compose.yaml (service "monitor") or deploy/quadlet/
 # --network host: we check the network and DNS of the host, not the NAT of the container.
-FROM docker.io/library/alpine:3.22
+FROM docker.io/library/alpine:3.25
 
 # drill (ldns) is much smaller than dig; busybox-extras has httpd for --status
 RUN apk add --no-cache curl drill busybox-extras ca-certificates \
