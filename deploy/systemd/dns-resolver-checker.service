@@ -1,0 +1,47 @@
+# dns-resolver-checker without a container: one check, started every hour by dns-resolver-checker.timer.
+# Telegram gets only new problems, the same way as in the container. Install (needs curl and drill or dig):
+#   install -m 755 dns-resolver-checker.sh /usr/local/bin/dns-resolver-checker
+#   install -d -m 755 /etc/dns-resolver-checker
+#   install -m 600 telegram.env /etc/dns-resolver-checker/telegram.env      # see telegram.env.example
+#   install -m 644 deploy/systemd/dns-resolver-checker.service deploy/systemd/dns-resolver-checker.timer /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now dns-resolver-checker.timer
+#   journalctl -u dns-resolver-checker -f
+# Your servers: /etc/dns-resolver-checker/targets.conf (chmod 644), the script finds it there by itself.
+[Unit]
+Description=dns-resolver-checker: one DNS and blocking check with Telegram alerts
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# no root needed: a throwaway user made for each run; what was already sent to Telegram stays in
+# /var/lib/dns-resolver-checker between runs (needed for "2 checks in a row" and "not more than once an hour")
+DynamicUser=yes
+StateDirectory=dns-resolver-checker
+StateDirectoryMode=0700
+Environment=STATE_DIR=/var/lib/dns-resolver-checker
+# The timer is not exact to the second (13:00:40, then 14:00:10), so the gap between messages is a bit under an
+# hour, otherwise every second message would wait for the next run. A value in telegram.env wins.
+Environment=TG_MIN_GAP=3000
+# Read by systemd as root, so the file stays root-only (chmod 600). Without the file the unit does not start.
+EnvironmentFile=/etc/dns-resolver-checker/telegram.env
+ExecStart=/usr/local/bin/dns-resolver-checker --telegram --quiet
+# exit code 1 = problems were found (they go to Telegram), not a failure of the unit; 2 = could not start
+SuccessExitStatus=1
+TimeoutStartSec=15min
+Nice=10
+# only outgoing DNS and HTTPS, nothing on the disk except the state folder
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native

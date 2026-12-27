@@ -24,6 +24,7 @@
 | [🔔 Monitoring with Telegram](#en-monitoring) | [🔔 Мониторинг с Telegram](#ru-monitoring) |
 | [🐳 Docker](#en-docker) | [🐳 Docker](#ru-docker) |
 | [🦭 Podman](#en-podman) | [🦭 Podman](#ru-podman) |
+| [🐧 Without a container (systemd)](#en-systemd) | [🐧 Без контейнера (systemd)](#ru-systemd) |
 | [📊 Status page](#en-status-page) | [📊 Страница статуса](#ru-status-page) |
 | [🖥️ Your own servers](#en-your-servers) | [🖥️ Свои серверы](#ru-your-servers) |
 | [⚙️ Settings](#en-settings) | [⚙️ Настройки](#ru-settings) |
@@ -166,6 +167,30 @@ journalctl -u dns-resolver-checker -f
 The time in alerts is UTC. Change `TZ=` in the unit to your zone, for example `Europe/Berlin`.
 
 Remove: stop the service, delete the unit and `/etc/dns-resolver-checker`, then `systemctl daemon-reload` and `podman volume rm dns-resolver-checker-state`.
+
+<a id="en-systemd"></a>
+## 🐧 Without a container (systemd)
+
+The script alone, started by a systemd timer once an hour. Telegram works the same way as in the container. Install `curl` and `drill` (or `dig`) first, see [Quick start](#en-quick-start).
+
+```sh
+sudo install -m 755 dns-resolver-checker.sh /usr/local/bin/dns-resolver-checker
+sudo install -d -m 755 /etc/dns-resolver-checker
+sudo install -m 600 telegram.env /etc/dns-resolver-checker/telegram.env
+sudo install -m 644 deploy/systemd/dns-resolver-checker.service deploy/systemd/dns-resolver-checker.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dns-resolver-checker.timer
+sudo systemctl start dns-resolver-checker      # first check right now, without waiting for :00
+journalctl -u dns-resolver-checker -f
+```
+
+- Each run is a throwaway user without root (`DynamicUser`). What was already sent to Telegram stays in `/var/lib/dns-resolver-checker`.
+- "Problems found" (exit code 1) is not a failure of the unit. The unit fails only when the script could not start.
+- The timer is not exact to the second, so the unit sets `TG_MIN_GAP=3000`. A value in `telegram.env` wins.
+- Your servers: put `targets.conf` in `/etc/dns-resolver-checker/` with `chmod 644`.
+- No status page in this mode: it needs the script running all the time. If you want it, run the [container](#en-podman).
+
+Remove: `sudo systemctl disable --now dns-resolver-checker.timer` and `sudo systemctl clean --what=state dns-resolver-checker`, then delete both units, `/usr/local/bin/dns-resolver-checker` and `/etc/dns-resolver-checker` and run `sudo systemctl daemon-reload`.
 
 <a id="en-status-page"></a>
 ## 📊 Status page
@@ -392,6 +417,30 @@ journalctl -u dns-resolver-checker -f
 Время в алертах в UTC. Поменяйте `TZ=` в юните на свой пояс, например `Europe/Moscow`.
 
 Удалить: остановите службу, удалите юнит и `/etc/dns-resolver-checker`, затем `systemctl daemon-reload` и `podman volume rm dns-resolver-checker-state`.
+
+<a id="ru-systemd"></a>
+## 🐧 Без контейнера (systemd)
+
+Только скрипт: таймер systemd запускает его раз в час. Telegram работает так же, как в контейнере. Сначала поставьте `curl` и `drill` (или `dig`), см. [Быстрый старт](#ru-quick-start).
+
+```sh
+sudo install -m 755 dns-resolver-checker.sh /usr/local/bin/dns-resolver-checker
+sudo install -d -m 755 /etc/dns-resolver-checker
+sudo install -m 600 telegram.env /etc/dns-resolver-checker/telegram.env
+sudo install -m 644 deploy/systemd/dns-resolver-checker.service deploy/systemd/dns-resolver-checker.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now dns-resolver-checker.timer
+sudo systemctl start dns-resolver-checker      # первая проверка сразу, не дожидаясь :00
+journalctl -u dns-resolver-checker -f
+```
+
+- Каждый прогон идёт от временного пользователя без root (`DynamicUser`). Что уже ушло в Telegram, хранится в `/var/lib/dns-resolver-checker`.
+- «Найдены проблемы» (код 1) — не сбой юнита. Юнит падает, только если скрипт не смог запуститься.
+- Таймер срабатывает не секунда в секунду, поэтому в юните `TG_MIN_GAP=3000`. Значение из `telegram.env` важнее.
+- Свои серверы: положите `targets.conf` в `/etc/dns-resolver-checker/` с `chmod 644`.
+- Страницы статуса в этом режиме нет: ей нужен постоянно работающий скрипт. Нужна — запускайте [контейнер](#ru-podman).
+
+Удалить: `sudo systemctl disable --now dns-resolver-checker.timer` и `sudo systemctl clean --what=state dns-resolver-checker`, затем удалите оба юнита, `/usr/local/bin/dns-resolver-checker` и `/etc/dns-resolver-checker` и выполните `sudo systemctl daemon-reload`.
 
 <a id="ru-status-page"></a>
 ## 📊 Страница статуса

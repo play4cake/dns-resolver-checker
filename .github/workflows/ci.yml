@@ -31,6 +31,11 @@ jobs:
           bash --posix -n dns-resolver-checker.sh
           busybox sh -n dns-resolver-checker.sh
 
+      - name: systemd unit and timer (without a container)
+        run: |
+          sudo install -m 755 dns-resolver-checker.sh /usr/local/bin/dns-resolver-checker
+          systemd-analyze verify deploy/systemd/dns-resolver-checker.service deploy/systemd/dns-resolver-checker.timer
+
       - name: Help, version and bad arguments
         run: |
           sh dns-resolver-checker.sh --help | grep -q '^Usage'

@@ -1,0 +1,14 @@
+# Starts dns-resolver-checker.service every hour at :00 (and after boot, if a run was missed while the machine
+# was off). Another interval: change OnCalendar, for example "*:0/30" for every 30 minutes, and TG_MIN_GAP to match.
+[Unit]
+Description=dns-resolver-checker: hourly check
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+# a few minutes after boot, so the network and your own servers are up first
+OnBootSec=5min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
