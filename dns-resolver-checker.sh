@@ -11,7 +11,7 @@
 
 set -f
 
-VERSION="1.0.0"
+VERSION="1.4.0"
 UI_LANG="${UI_LANG:-en}"             # output language: en or ru
 TIMEOUT="${TIMEOUT:-8}"              # total timeout of one request, seconds
 CT=4                                 # TCP connect timeout, seconds
@@ -27,6 +27,9 @@ fi
 TG_OK_MESSAGES="${TG_OK_MESSAGES:-0}"   # 1 = also send "fixed" and "monitoring started"
 TG_MIN_GAP="${TG_MIN_GAP:-3600}"        # at most one message per this many seconds, the rest waits for the next run
 TG_SAME_HOURS="${TG_SAME_HOURS:-24}"    # don't repeat the same set of problems for this many hours
+# Optional alert gateway (telegram-visord): with TV_URL and TV_TOKEN a message goes there first (POST ${TV_URL}/v1/send);
+# the bot is the fallback when the key is rejected or the gateway is down for longer than TV_FALLBACK_AFTER seconds.
+TV_URL="${TV_URL:-}"; TV_TOKEN="${TV_TOKEN:-}"; TV_FALLBACK_AFTER="${TV_FALLBACK_AFTER:-600}"
 START_DELAY="${START_DELAY:-300}"       # service mode: first check after this many seconds (0 = right away)
 ALIGN="${ALIGN:-0}"                     # 1 = check by the clock, see --align
 UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
@@ -89,6 +92,7 @@ Monitoring:
 
 Variables: UI_LANG  SITES="a.com b.org"  DNS_SERVERS="Name|IP ..."  TIMEOUT  NO_COLOR  DNS_RESOLVER_TARGETS
            TG_BOT_TOKEN  TG_CHAT_ID  HOST_LABEL  TG_API_URL (your own Bot API address)  STATE_DIR  PARALLEL
+           TV_URL  TV_TOKEN  TV_FALLBACK_AFTER (optional alert gateway telegram-visord, the bot is the fallback)
            STATUS_LISTEN  STATUS_DIR  TG_OK_MESSAGES  TG_MIN_GAP  TG_SAME_HOURS  START_DELAY  ALIGN
 
 Exit codes (single run): 0 - no problems, 1 - blocking or problems found, 2 - could not start.
@@ -136,6 +140,7 @@ dns-resolver-checker $VERSION - как именно блокирует ваш п
 
 Переменные: UI_LANG  SITES="a.com b.org"  DNS_SERVERS="Имя|IP ..."  TIMEOUT  NO_COLOR  DNS_RESOLVER_TARGETS
             TG_BOT_TOKEN  TG_CHAT_ID  HOST_LABEL  TG_API_URL (свой адрес Bot API)  STATE_DIR  PARALLEL
+            TV_URL  TV_TOKEN  TV_FALLBACK_AFTER (необязательный шлюз алертов telegram-visord, бот - запасной путь)
             STATUS_LISTEN  STATUS_DIR  TG_OK_MESSAGES  TG_MIN_GAP  TG_SAME_HOURS  START_DELAY  ALIGN
 
 Коды выхода (разовый запуск): 0 - проблем нет, 1 - найдены блокировки или проблемы, 2 - не удалось запустить.
@@ -210,7 +215,9 @@ if [ -n "$STATUS_LISTEN" ]; then
   case "${STATUS_LISTEN##*:}" in ''|*[!0-9]*) die "--status: [IP:]PORT" ;; esac
 fi
 if [ "$TELEGRAM" = 1 ] || [ "$TEST_TG" = 1 ]; then
-  [ -n "${TG_BOT_TOKEN:-}" ] && [ -n "${TG_CHAT_ID:-}" ] || die "Telegram needs TG_BOT_TOKEN and TG_CHAT_ID" "для Telegram нужны TG_BOT_TOKEN и TG_CHAT_ID"
+  case "$TV_FALLBACK_AFTER" in ''|*[!0-9]*) die "TV_FALLBACK_AFTER: whole seconds" "TV_FALLBACK_AFTER: целое число секунд" ;; esac
+  { [ -n "${TG_BOT_TOKEN:-}" ] && [ -n "${TG_CHAT_ID:-}" ]; } || { [ -n "$TV_URL" ] && [ -n "$TV_TOKEN" ]; } \
+    || die "Telegram needs TG_BOT_TOKEN and TG_CHAT_ID (or the gateway: TV_URL and TV_TOKEN)" "для Telegram нужны TG_BOT_TOKEN и TG_CHAT_ID (или шлюз: TV_URL и TV_TOKEN)"
 fi
 if [ "$TELEGRAM" = 1 ] && [ -z "$STATE_DIR" ]; then
   if [ -w /var/lib ] || [ -w /var/lib/dns-resolver-checker ]; then STATE_DIR=/var/lib/dns-resolver-checker
@@ -755,15 +762,48 @@ tg_lines() {   # FILE PREFIX [SINCE_FILE]
 tg_host() { printf '🖥 %s · %s%s · %s' "$(html "$HOST_LABEL")" "$(html "${pubip:-?}")" "${loc:+ ($(html "$loc"))}" "$(date '+%d.%m %H:%M')"; }
 tg_head() { pick "$2" "$3"; printf '%s <b>DNS · %s</b>' "$1" "$T"; }   # COLOR EN RU
 
-# tg_send TEXT(HTML) -> 0 if Telegram accepted it
+# JSON string from text: quotes, backslashes, tabs and line breaks are escaped, other control characters dropped
+json_text() { printf '%s' "$1" | tr -d '\r\000-\010\013-\037' | sed 's/\\/\\\\/g; s/"/\\"/g' | awk 'NR > 1 { printf "\\n" } { gsub(/\t/, "\\t"); printf "%s", $0 }'; }
+
+# visor_send TEXT(HTML) LEVEL -> HTTP code of the gateway (000 = no answer). The key goes through stdin like the bot token.
+visor_send() {
+  printf '{"service":"dns-resolver-checker","level":"%s","silent":%s,"text":"%s"}' "$2" \
+    "$([ "$2" = info ] && echo true || echo false)" "$(json_text "$1")" > "$TMPD/visor.json"
+  printf 'url = "%s/v1/send"\nheader = "Authorization: Bearer %s"\n' "${TV_URL%/}" "$TV_TOKEN" |
+    curl -s -K - --connect-timeout "$CT" -m 15 -o /dev/null -w '%{http_code}' \
+      -H 'Content-Type: application/json' --data-binary "@$TMPD/visor.json" 2>/dev/null || true
+}
+
+# tg_send TEXT(HTML) [LEVEL crit|warn|info] -> 0 if the gateway or Telegram accepted it.
+# With the gateway: down - 1 (the next run retries); down for longer than TV_FALLBACK_AFTER (mark in
+# STATE_DIR/visor_down) - straight to the bot with a note; key rejected (401/403) - straight to the bot;
+# 400/413 - the gateway will never take it, the message is dropped.
 tg_send() {
+  if [ -n "$TV_URL" ] && [ -n "$TV_TOKEN" ]; then
+    code=$(visor_send "$1" "${2:-warn}")
+    vd="${STATE_DIR:-$TMPD}/visor_down"
+    case "$code" in
+      2??) rm -f "$vd"; return 0 ;;
+      400|413) rm -f "$vd"; warn_log "the gateway rejected the message (HTTP $code), dropped" "шлюз отверг сообщение (HTTP $code), пропущено"; return 0 ;;
+      401|403) warn_log "the gateway did not accept TV_TOKEN (HTTP $code), sending with the bot" "шлюз не принял ключ TV_TOKEN (HTTP $code), отправляю ботом" ;;
+      *)
+        [ -s "$vd" ] || date +%s > "$vd" 2>/dev/null
+        waited=$(( $(date +%s) - $(cat "$vd" 2>/dev/null || date +%s) ))
+        if [ "$waited" -lt "$TV_FALLBACK_AFTER" ] || [ -z "${TG_BOT_TOKEN:-}" ] || [ -z "${TG_CHAT_ID:-}" ]; then
+          warn_log "the gateway is unreachable (HTTP ${code:-000}), the next run retries" "шлюз недоступен (HTTP ${code:-000}), повтор следующим прогоном"; return 1
+        fi
+        set -- "$1
+<i>⚠️ $(t "bypassing the gateway: down for $((waited / 60)) min" "мимо шлюза: недоступен $((waited / 60)) мин")</i>" "${2:-warn}" ;;
+    esac
+    [ -n "${TG_BOT_TOKEN:-}" ] && [ -n "${TG_CHAT_ID:-}" ] || { warn_log "no bot for direct sending" "бота для прямой отправки нет"; return 1; }
+  fi
   # chat and text go through files, the token through stdin: nothing of it is in the process list
   printf '%s' "$TG_CHAT_ID" > "$TMPD/tg.chat"; printf '%s' "$1" > "$TMPD/tg.text"
   r=$(printf 'url = "%s/bot%s/sendMessage"\n' "${TG_API_URL:-https://api.telegram.org}" "$TG_BOT_TOKEN" |
       curl -s -K - --connect-timeout "$CT" -m 15 \
         --data-urlencode "chat_id@$TMPD/tg.chat" --data-urlencode "text@$TMPD/tg.text" \
         -d parse_mode=HTML -d disable_web_page_preview=true 2>/dev/null)
-  case "$r" in *'"ok":true'*) return 0 ;; esac
+  case "$r" in *'"ok":true'*) rm -f "${STATE_DIR:-$TMPD}/visor_down"; return 0 ;; esac
   r=$(printf '%s' "${r:-$(t "no answer (is api.telegram.org available? see TG_API_URL)" "нет ответа (api.telegram.org недоступен? см. TG_API_URL)")}" | cut -c1-200)
   warn_log "Telegram did not accept the message: $r" "Telegram не принял сообщение: $r"
   return 1
@@ -876,7 +916,8 @@ $st"
   fi
 
   if [ -n "$msg" ]; then
-    if tg_send "$msg"; then
+    lvl=info; [ "$kind" = problem ] && { lvl=warn; [ "$sev" = 3 ] && lvl=crit; }
+    if tg_send "$msg" "$lvl"; then
       mv -f "$TMPD/alerted.next" "$alerted"; mv -f "$TMPD/since.next" "$since"
       say "$gap_now" > "$STATE_DIR/sent_at"
       [ -n "$sig" ] && say "$sig $now" > "$STATE_DIR/sent_sig"
@@ -960,7 +1001,7 @@ if [ "$TEST_TG" = 1 ]; then
   whoami_ip
   if tg_send "$(tg_head ✅ "Telegram test" "тест Telegram")
 $(tg_host)
-📊 dns-resolver-checker $VERSION: $(t "Telegram works" "Telegram работает")"; then
+📊 dns-resolver-checker $VERSION: $(t "Telegram works" "Telegram работает")" info; then
     t "Telegram: test message sent" "Telegram: тестовое сообщение отправлено"; echo; exit 0
   fi
   exit 2

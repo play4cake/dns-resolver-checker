@@ -52,3 +52,35 @@ export TG_MIN_GAP=0; fresh; url=$TG_API_URL
 export TG_API_URL="http://127.0.0.1:1"; one bad; one bad; expect 0                       # Telegram is down ...
 export TG_API_URL="$url"; one bad; expect 1                                             # ... and the message is not lost
 echo "ok: Telegram is down"
+
+# optional gateway (telegram-visord) in front of the bot; the mock serves /v1/send on the same port
+vexpect() { [ "$(grep -c '^=== VISOR' "$tmp/tg.log")" -eq "$1" ] || { echo "FAIL: expected $1 gateway messages"; cat "$tmp/tg.log"; exit 1; }; }
+export TV_URL="http://127.0.0.1:$port" TV_TOKEN=tv-test TV_FALLBACK_AFTER=600
+fresh; rm -f "$tmp/tg.log.visor-code"; one bad; one bad
+vexpect 1; expect 1; grep -q '^=== VISOR crit silent=false' "$tmp/tg.log" || grep -q '^=== VISOR warn silent=false' "$tmp/tg.log"
+grep -q 'new problems' "$tmp/tg.log"
+echo "ok: gateway takes the problem (level warn/crit, not silent)"
+
+fresh; echo 401 > "$tmp/tg.log.visor-code"; one bad; one bad
+vexpect 0; expect 1
+echo "ok: key rejected (401) - straight to the bot"
+
+fresh; echo 503 > "$tmp/tg.log.visor-code"; one bad; one bad
+expect 0; [ -s "$tmp/state/visor_down" ]
+echo "ok: gateway down - nothing sent yet, the down mark is saved"
+echo $(( $(date +%s) - 700 )) > "$tmp/state/visor_down"; one bad
+expect 1; vexpect 0; grep -q 'bypassing the gateway: down for 11 min' "$tmp/tg.log"; [ ! -e "$tmp/state/visor_down" ]
+echo "ok: down longer than TV_FALLBACK_AFTER - the bot with a note, the mark is cleared"
+
+fresh; echo 400 > "$tmp/tg.log.visor-code"; one bad; one bad; expect 0
+one bad; expect 0
+echo "ok: 400 - dropped, not retried"
+
+rm -f "$tmp/tg.log.visor-code"; fresh
+( unset TG_BOT_TOKEN TG_CHAT_ID; sh dns-resolver-checker.sh --telegram -q -c "$tmp/bad.conf" --state-dir "$tmp/state" targets >/dev/null 2>&1 || true
+  sh dns-resolver-checker.sh --telegram -q -c "$tmp/bad.conf" --state-dir "$tmp/state" targets >/dev/null 2>&1 || true )
+vexpect 1
+( unset TG_BOT_TOKEN TG_CHAT_ID; sh dns-resolver-checker.sh --test-telegram >/dev/null 2>&1 ); vexpect 2
+grep -q '^=== VISOR info silent=true' "$tmp/tg.log"
+echo "ok: gateway only, no bot: alerts and a quiet test message"
+unset TV_URL TV_TOKEN TV_FALLBACK_AFTER
