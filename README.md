@@ -70,6 +70,8 @@ podman run --rm --network host ghcr.io/play4cake/dns-resolver-checker
 
 `--network host` matters: we check the network of your machine and not the one inside the container. On Docker Desktop (Windows, Mac) the container lives in a virtual machine, so use the script there instead.
 
+**Signed image.** Since 1.4.0 every published image carries a signed build provenance attestation (SLSA): it proves that the image was built by this repository's release workflow from the tagged commit. To check it, run `gh attestation verify oci://ghcr.io/play4cake/dns-resolver-checker:1.4.0 --repo play4cake/dns-resolver-checker` (GitHub CLI; the image digest is checked against the attestation).
+
 Or just the script:
 
 ```sh
@@ -323,6 +325,8 @@ podman run --rm --network host ghcr.io/play4cake/dns-resolver-checker --lang ru
 ```
 
 `--network host` важен: проверяется сеть вашей машины, а не сеть внутри контейнера. В Docker Desktop (Windows, Mac) контейнер живёт в виртуальной машине, там лучше запускать сам скрипт.
+
+**Подпись образа.** Начиная с 1.4.0 у каждого опубликованного образа есть подписанная аттестация происхождения сборки (SLSA): она подтверждает, что образ собран процессом релиза этого репозитория из коммита с тегом. Проверка: `gh attestation verify oci://ghcr.io/play4cake/dns-resolver-checker:1.4.0 --repo play4cake/dns-resolver-checker` (GitHub CLI; дайджест образа сверяется с аттестацией).
 
 Или просто скрипт:
 
