@@ -131,6 +131,7 @@ With `--interval 3600 --telegram` it checks once an hour and writes only about *
 - At most one message an hour. If a problem is still there, it comes with the next check.
 - The same set of problems is not repeated for a day. If it was fixed, broke again and is still broken after that day, you get a new message. Want it sooner? Lower `TG_SAME_HOURS`.
 - Want to hear about fixes too? Set `TG_OK_MESSAGES=1`.
+- Have a [telegram-visord](https://github.com/play4cake/telegram-visord-notify) gateway? Add `TV_URL` and `TV_TOKEN`: messages go through it (problems as `warn`, the worst category as `crit`, tests and fixes quietly as `info`), and the bot becomes the fallback. If the gateway is down, the next check retries; after `TV_FALLBACK_AFTER` seconds messages go straight to the bot with a note. Only the gateway, no bot, works too.
 
 **Make a bot:** write `/newbot` to [@BotFather](https://t.me/BotFather) and copy the token. Then write anything to your bot and open `https://api.telegram.org/bot<TOKEN>/getUpdates`: your chat ID is in `chat.id`.
 
@@ -240,6 +241,8 @@ The script finds `targets.conf` next to itself or in `/etc/dns-resolver-checker/
 | | `TG_MIN_GAP` | `3600` | seconds between messages |
 | | `TG_SAME_HOURS` | `24` | hours before the same set is repeated |
 | | `TG_API_URL` | Telegram | your own Bot API server |
+| | `TV_URL`, `TV_TOKEN` | off | optional alert gateway [telegram-visord](https://github.com/play4cake/telegram-visord-notify); the bot is the fallback |
+| | `TV_FALLBACK_AFTER` | `600` | seconds the gateway may be down before messages go straight to the bot |
 
 <a id="en-how-it-works"></a>
 ## 🧠 How it works
@@ -381,6 +384,7 @@ SITES="example.org example.net" sh dns-resolver-checker.sh --lang ru sites
 - Не больше одного сообщения в час. Если проблема ещё держится, она придёт со следующей проверкой.
 - Тот же набор проблем не повторяется сутки. Если всё починилось, сломалось снова и через сутки ещё не работает, придёт новое сообщение. Нужно быстрее? Уменьшите `TG_SAME_HOURS`.
 - Хотите знать и об исправлениях? Поставьте `TG_OK_MESSAGES=1`.
+- Есть шлюз [telegram-visord](https://github.com/play4cake/telegram-visord-notify)? Добавьте `TV_URL` и `TV_TOKEN`: сообщения пойдут через него (проблемы — `warn`, самая серьёзная категория — `crit`, тест и «исправилось» — тихо, `info`), а бот станет запасным путём. Шлюз недоступен — повтор следующей проверкой; дольше `TV_FALLBACK_AFTER` секунд — напрямую ботом с пометкой. Можно и только шлюз, без бота.
 
 **Как сделать бота:** напишите `/newbot` боту [@BotFather](https://t.me/BotFather) и скопируйте токен. Потом напишите что угодно своему боту и откройте `https://api.telegram.org/bot<TOKEN>/getUpdates`: ID чата лежит в `chat.id`.
 
@@ -490,6 +494,8 @@ my-site-cdn   https  example.org    -             # обычный DNS
 | | `TG_MIN_GAP` | `3600` | секунд между сообщениями |
 | | `TG_SAME_HOURS` | `24` | через сколько часов повторять тот же набор |
 | | `TG_API_URL` | Telegram | свой сервер Bot API |
+| | `TV_URL`, `TV_TOKEN` | выключено | необязательный шлюз алертов [telegram-visord](https://github.com/play4cake/telegram-visord-notify); бот — запасной путь |
+| | `TV_FALLBACK_AFTER` | `600` | сколько секунд шлюз может молчать, прежде чем сообщения пойдут напрямую ботом |
 
 <a id="ru-how-it-works"></a>
 ## 🧠 Как это работает
