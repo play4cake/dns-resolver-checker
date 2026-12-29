@@ -3,12 +3,13 @@
 <p align="center"><a href="#english">🇬🇧 English</a> · <a href="#russian">🇷🇺 Русский</a></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/shell-POSIX_sh-4EAA25?logo=gnubash&logoColor=white" alt="POSIX sh">
-  <img src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
-  <img src="https://img.shields.io/badge/Podman-Quadlet-892CA0?logo=podman&logoColor=white" alt="Podman">
-  <img src="https://img.shields.io/badge/busybox_·_dash_·_bash-tested-00B5E2" alt="busybox, dash, bash">
-  <img src="https://img.shields.io/badge/Telegram-alerts-26A5E4?logo=telegram&logoColor=white" alt="Telegram">
-  <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT">
+  <a href="https://github.com/play4cake/dns-resolver-checker/releases"><img src="https://img.shields.io/github/v/release/play4cake/dns-resolver-checker?style=flat-square&amp;color=7cc4ff&amp;labelColor=231b4a" alt="Release"></a>
+  <a href="https://github.com/play4cake/dns-resolver-checker/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/play4cake/dns-resolver-checker/ci.yml?branch=main&amp;label=CI&amp;style=flat-square&amp;labelColor=231b4a" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/play4cake/dns-resolver-checker?style=flat-square&amp;color=a99be0&amp;labelColor=231b4a" alt="License: MIT"></a>
+  <img src="docs/badges/posix-sh.svg" alt="One POSIX sh file, tested in busybox, dash and bash">
+  <img src="docs/badges/docker-podman.svg" alt="Docker and Podman">
+  <img src="docs/badges/systemd.svg" alt="systemd timer">
+  <img src="docs/badges/telegram.svg" alt="Telegram alerts">
 </p>
 
 <a id="contents"></a>
@@ -41,7 +42,15 @@ A site does not open. Is it the DNS, the provider's filter, the IP address, or i
 
 It is a single shell file for Linux. It runs on a server, a PC or a router, in Docker or Podman, and it can also keep watching and write to Telegram when something new gets blocked.
 
-<p align="center"><img src="docs/example-en.png" alt="Example output" width="100%"></p>
+| | |
+|---|---|
+| 🔎 **Checks** | 12 public resolvers, 14 sites and your own servers; every list can be changed |
+| 🧭 **Answers** | what exactly is wrong: DNS, DPI, the IP address, a frozen transfer, a certificate or the site itself |
+| 🔔 **Watches** | service mode or a systemd timer, Telegram only about new problems, a small status page |
+| 🗣️ **Speaks** | English or Russian: tables, summary and messages |
+| 📦 **Needs** | `curl` and `drill` (or `dig`), no root; or the ready image for Docker and Podman |
+
+<p align="center"><img src="docs/check-sites-en.png" alt="Terminal: sections sites and targets with DNS spoofing, DPI by SNI, an IP block, a freeze after 16 KB, HTTP 451 and a closed port of an own server" width="100%"><br><sub>Sites and your own servers. The sites, the host and the addresses are made up.</sub></p>
 
 <a id="en-what-it-finds"></a>
 ## ✨ What it finds
@@ -116,6 +125,8 @@ sh dns-resolver-checker.sh --lang ru        # output in Russian
 
 The last part, **SUMMARY**, lists everything that was found. Exit codes: `0` no problems, `1` something was found, `2` could not start.
 
+<p align="center"><img src="docs/check-dns-en.png" alt="Terminal: the dns section on a network that redirects all DNS: every resolver answers from one address, Cloudflare, Google and Quad9 are not real" width="100%"><br><sub>The <code>dns</code> section on a network where all DNS queries are intercepted.</sub></p>
+
 <a id="en-monitoring"></a>
 ## 🔔 Monitoring with Telegram
 
@@ -128,6 +139,8 @@ With `--interval 3600 --telegram` it checks once an hour and writes only about *
 🚫 IP block: site-d.example
 📊 MEDIUM · 2 problems · 2 checks in a row
 ```
+
+<p align="center"><img src="docs/messages-en.png" alt="Telegram chat: two new problems, a change, a closed port of an own server and the end of all problems" width="600"><br><sub>The last message (all fixed) comes only with <code>TG_OK_MESSAGES=1</code>.</sub></p>
 
 - A problem must last **2 checks in a row**, so one lost packet does not wake you up.
 - At most one message an hour. If a problem is still there, it comes with the next check.
@@ -170,6 +183,8 @@ journalctl -u dns-resolver-checker -f
 The time in alerts is UTC. Change `TZ=` in the unit to your zone, for example `Europe/Berlin`.
 
 Remove: stop the service, delete the unit and `/etc/dns-resolver-checker`, then `systemctl daemon-reload` and `podman volume rm dns-resolver-checker-state`.
+
+<p align="center"><img src="docs/terminal-service.svg" alt="Terminal: the Quadlet unit is installed, the test message is sent, the log of the first check, the healthcheck and status.json" width="100%"><br><sub>The service with Podman, from the unit to the <a href="#en-status-page">status page</a>.</sub></p>
 
 <a id="en-systemd"></a>
 ## 🐧 Without a container (systemd)
@@ -249,6 +264,8 @@ The script finds `targets.conf` next to itself or in `/etc/dns-resolver-checker/
 <a id="en-how-it-works"></a>
 ## 🧠 How it works
 
+<p align="center"><img src="docs/how-it-works.png" alt="How it works: three signs of DNS interception, the answer of your DNS against DoH, then TCP, TLS and the page by the real address, then the summary, Telegram and the status page" width="100%"></p>
+
 **DNS interception.** Three signs:
 
 1. A query to `192.0.2.53`. This address is reserved for documentation and has no DNS server. Any answer means that all DNS traffic is redirected.
@@ -297,7 +314,15 @@ Found a bug or a false alarm? Open an [issue](https://github.com/play4cake/dns-r
 
 Это один shell-файл для Linux. Он работает на сервере, ПК и роутере, в Docker и Podman. Ещё он умеет следить постоянно и писать в Telegram, когда блокируется что-то новое.
 
-<p align="center"><img src="docs/example-ru.png" alt="Пример вывода" width="100%"></p>
+| | |
+|---|---|
+| 🔎 **Проверяет** | 12 публичных резолверов, 14 сайтов и ваши серверы; любой список можно поменять |
+| 🧭 **Отвечает** | что именно не так: DNS, DPI, IP-адрес, зависшая передача, сертификат или сам сайт |
+| 🔔 **Следит** | режим сервиса или таймер systemd, Telegram только о новых проблемах, маленькая страница статуса |
+| 🗣️ **Говорит** | по-русски или по-английски: таблицы, итог и сообщения |
+| 📦 **Нужно** | `curl` и `drill` (или `dig`), без root; или готовый образ для Docker и Podman |
+
+<p align="center"><img src="docs/check-sites-ru.png" alt="Терминал: разделы sites и targets: подмена DNS, DPI по SNI, блок по IP, зависание после 16 КБ, HTTP 451 и закрытый порт своего сервера" width="100%"><br><sub>Сайты и свои серверы. Сайты, хост и адреса выдуманы.</sub></p>
 
 <a id="ru-what-it-finds"></a>
 ## ✨ Что находит
@@ -371,6 +396,8 @@ SITES="example.org example.net" sh dns-resolver-checker.sh --lang ru sites
 
 В конце, в разделе **ИТОГ**, перечислено всё найденное. Коды выхода: `0` проблем нет, `1` что-то найдено, `2` не удалось запустить.
 
+<p align="center"><img src="docs/check-dns-ru.png" alt="Терминал: раздел dns в сети, где весь DNS перехватывают: все резолверы отвечают с одного адреса, Cloudflare, Google и Quad9 не настоящие" width="100%"><br><sub>Раздел <code>dns</code> в сети, где перехватывают все DNS-запросы.</sub></p>
+
 <a id="ru-monitoring"></a>
 ## 🔔 Мониторинг с Telegram
 
@@ -383,6 +410,8 @@ SITES="example.org example.net" sh dns-resolver-checker.sh --lang ru sites
 🚫 Блок IP: site-d.example
 📊 СРЕДНИЙ · 2 проблемы · 2 проверки подряд
 ```
+
+<p align="center"><img src="docs/messages-ru.png" alt="Чат Telegram: две новые проблемы, изменение, закрытый порт своего сервера и конец всех проблем" width="600"><br><sub>Последнее сообщение (всё исправилось) приходит только с <code>TG_OK_MESSAGES=1</code>.</sub></p>
 
 - Проблема должна продержаться **2 проверки подряд**, чтобы один потерянный пакет не будил вас ночью.
 - Не больше одного сообщения в час. Если проблема ещё держится, она придёт со следующей проверкой.
@@ -425,6 +454,8 @@ journalctl -u dns-resolver-checker -f
 Время в алертах в UTC. Поменяйте `TZ=` в юните на свой пояс, например `Europe/Moscow`.
 
 Удалить: остановите службу, удалите юнит и `/etc/dns-resolver-checker`, затем `systemctl daemon-reload` и `podman volume rm dns-resolver-checker-state`.
+
+<p align="center"><img src="docs/terminal-service.svg" alt="Терминал: установка Quadlet-юнита, тестовое сообщение, журнал первой проверки, healthcheck и status.json" width="100%"><br><sub>Сервис в Podman: от юнита до <a href="#ru-status-page">страницы статуса</a>.</sub></p>
 
 <a id="ru-systemd"></a>
 ## 🐧 Без контейнера (systemd)
@@ -503,6 +534,8 @@ my-site-cdn   https  example.org    -             # обычный DNS
 
 <a id="ru-how-it-works"></a>
 ## 🧠 Как это работает
+
+<p align="center"><img src="docs/how-it-works.png" alt="Как работает: три признака перехвата DNS, ответ вашего DNS против DoH, потом TCP, TLS и страница по настоящему адресу, потом итог, Telegram и страница статуса" width="100%"><br><sub>Схема (подписи на английском)</sub></p>
 
 **Перехват DNS.** Есть три признака:
 
