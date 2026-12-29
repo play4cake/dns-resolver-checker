@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="656" viewBox="0 0 1000 656">
+  <!-- Terminal, UI language ru: sections sites and targets with every common verdict (texts of version 1.4.0; sites, host and addresses are made up) -->
+  <defs>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2157"/><stop offset="1" stop-color="#1b1640"/></linearGradient>
+    <linearGradient id="tedge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff9a5a"/><stop offset="0.5" stop-color="#9a5be0"/><stop offset="1" stop-color="#4aa8ff"/>
+    </linearGradient>
+    <clipPath id="win"><rect width="1000" height="656" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#win)">
+    <rect width="1000" height="656" fill="#0e0b1f"/>
+  <g font-family="DejaVu Sans Mono, Noto Sans Mono, Menlo, Consolas, monospace" font-size="14" xml:space="preserve">
+    <text x="24" y="70" xml:space="preserve" style="white-space:pre"><tspan fill="#5ee38a" font-weight="bold">$</tspan> <tspan fill="#ffffff">export SITES="site-a.example site-b.example site-c.example site-d.example site-e.example site-f.example"</tspan></text>
+    <text x="24" y="90" xml:space="preserve" style="white-space:pre"><tspan fill="#5ee38a" font-weight="bold">$</tspan> <tspan fill="#ffffff">sh dns-resolver-checker.sh --lang ru sites targets</tspan></text>
+    <text x="24.0" y="110" fill="#f1eeff" xml:space="preserve" style="white-space:pre">dns-resolver-checker 1.4.0 | my-vps | 2026-12-28 12:00 UTC | внешний IP: 203.0.113.10 (NL)</text>
+    <text x="24.0" y="150" fill="#7cc4ff" xml:space="preserve" style="white-space:pre">--- Блокировки сайтов (HTTPS) ---</text>
+    <text x="24.0" y="170" fill="#f1eeff" xml:space="preserve" style="white-space:pre">Сайт             DNS провайдера                  Сеть / TLS (по IP из DoH)</text>
+    <text x="24.0" y="190" fill="#f1eeff" xml:space="preserve" style="white-space:pre">site-a.example   </text>
+    <text x="167.3" y="190" fill="#5ee38a" xml:space="preserve" style="white-space:pre">ок</text>
+    <text x="437.1" y="190" fill="#5ee38a" xml:space="preserve" style="white-space:pre">доступен (200, 128 КБ)</text>
+    <text x="24.0" y="210" fill="#f1eeff" xml:space="preserve" style="white-space:pre">site-b.example   </text>
+    <text x="167.3" y="210" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">ПОДМЕНА: заглушка 10.10.10.10</text>
+    <text x="437.1" y="210" fill="#5ee38a" xml:space="preserve" style="white-space:pre">доступен (200, 74 КБ)</text>
+    <text x="24.0" y="230" fill="#f1eeff" xml:space="preserve" style="white-space:pre">site-c.example   </text>
+    <text x="167.3" y="230" fill="#5ee38a" xml:space="preserve" style="white-space:pre">ок</text>
+    <text x="437.1" y="230" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">DPI по SNI: с чужим именем этот IP отвечает</text>
+    <text x="24.0" y="250" fill="#f1eeff" xml:space="preserve" style="white-space:pre">site-d.example   </text>
+    <text x="167.3" y="250" fill="#5ee38a" xml:space="preserve" style="white-space:pre">ок</text>
+    <text x="437.1" y="250" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">TCP не устанавливается: блок по IP или хост лежит</text>
+    <text x="24.0" y="270" fill="#f1eeff" xml:space="preserve" style="white-space:pre">site-e.example   </text>
+    <text x="167.3" y="270" fill="#5ee38a" xml:space="preserve" style="white-space:pre">ок</text>
+    <text x="437.1" y="270" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">ЗАВИСАНИЕ после 16 КБ (похоже на ТСПУ)</text>
+    <text x="24.0" y="290" fill="#f1eeff" xml:space="preserve" style="white-space:pre">site-f.example   </text>
+    <text x="167.3" y="290" fill="#5ee38a" xml:space="preserve" style="white-space:pre">ок</text>
+    <text x="437.1" y="290" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">БЛОК по закону (HTTP 451)</text>
+    <text x="24.0" y="330" fill="#7cc4ff" xml:space="preserve" style="white-space:pre">--- Свои серверы (./targets.conf) ---</text>
+    <text x="24.0" y="350" fill="#f1eeff" xml:space="preserve" style="white-space:pre">Сервер       Проверка   Адрес                                 Результат</text>
+    <text x="24.0" y="370" fill="#f1eeff" xml:space="preserve" style="white-space:pre">my-vps-ssh   ssh        203.0.113.10:22                       </text>
+    <text x="546.7" y="370" fill="#5ee38a" xml:space="preserve" style="white-space:pre">SSH отвечает: SSH-2.0-OpenSSH_10.0</text>
+    <text x="24.0" y="390" fill="#f1eeff" xml:space="preserve" style="white-space:pre">my-panel     tcp        203.0.113.10:8443                     </text>
+    <text x="546.7" y="390" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">порт недоступен</text>
+    <text x="24.0" y="410" fill="#f1eeff" xml:space="preserve" style="white-space:pre">my-site      https      https://example.org -&gt; 203.0.113.10   </text>
+    <text x="546.7" y="410" fill="#5ee38a" xml:space="preserve" style="white-space:pre">доступен (200, 31 КБ)</text>
+    <text x="24.0" y="450" fill="#7cc4ff" xml:space="preserve" style="white-space:pre">--- ИТОГ ---</text>
+    <text x="40.9" y="470" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">Подмена DNS (провайдер отдаёт ложные IP):</text>
+    <text x="386.5" y="470" fill="#f1eeff" xml:space="preserve" style="white-space:pre"> site-b.example</text>
+    <text x="40.9" y="490" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">DPI по SNI (режут по имени сайта):</text>
+    <text x="327.5" y="490" fill="#f1eeff" xml:space="preserve" style="white-space:pre"> site-c.example</text>
+    <text x="40.9" y="510" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">Блок по IP / хост недоступен:</text>
+    <text x="285.3" y="510" fill="#f1eeff" xml:space="preserve" style="white-space:pre"> site-d.example</text>
+    <text x="40.9" y="530" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">Зависание передачи после ~16 КБ (ТСПУ):</text>
+    <text x="369.6" y="530" fill="#f1eeff" xml:space="preserve" style="white-space:pre"> site-e.example</text>
+    <text x="40.9" y="550" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">Блок по закону (HTTP 451):</text>
+    <text x="260.0" y="550" fill="#f1eeff" xml:space="preserve" style="white-space:pre"> site-f.example</text>
+    <text x="40.9" y="570" fill="#ff6f7d" xml:space="preserve" style="white-space:pre">Свои серверы с проблемами:</text>
+    <text x="260.0" y="570" fill="#f1eeff" xml:space="preserve" style="white-space:pre"> my-panel</text>
+    <text x="24" y="590" xml:space="preserve" style="white-space:pre"><tspan fill="#5ee38a" font-weight="bold">$</tspan> <tspan fill="#ffffff">echo $?</tspan></text>
+    <text x="24.0" y="610" fill="#f1eeff" xml:space="preserve" style="white-space:pre">1</text>
+    <text x="24" y="630" xml:space="preserve" style="white-space:pre"><tspan fill="#5ee38a" font-weight="bold">$</tspan> <tspan fill="#ffffff"></tspan></text>
+  </g>
+    <rect x="40.9" y="617" width="8.4" height="17" fill="#c9b8ff"/>
+    <rect width="1000" height="40" fill="url(#bar)"/>
+    <rect y="40" width="1000" height="1" fill="#3a2f72"/>
+  </g>
+  <circle cx="22" cy="20" r="6.5" fill="#ff5f57"/><circle cx="42" cy="20" r="6.5" fill="#febc2e"/><circle cx="62" cy="20" r="6.5" fill="#28c840"/>
+  <text x="500" y="25" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="13" fill="#a99be0" text-anchor="middle" xml:space="preserve">user@my-vps: ~</text>
+  <rect x="806" y="10" width="180" height="20" rx="10" fill="#120f26" stroke="#9a5be0" stroke-opacity="0.6"/>
+  <text x="896.063" y="24" font-family="DejaVu Sans, Noto Sans, sans-serif" font-size="11" fill="#d9d2ff" text-anchor="middle" xml:space="preserve">dns-resolver-checker 1.4.0</text>
+  <rect x="1" y="1" width="998" height="654" rx="13" fill="none" stroke="url(#tedge)" stroke-opacity="0.55" stroke-width="2"/>
+</svg>
