@@ -70,16 +70,28 @@ It only looks. It does not change your DNS or network, and it does not get aroun
 <a id="en-quick-start"></a>
 ## 🚀 Quick start
 
-In a container:
+In a container, with Docker:
 
 ```sh
 docker run --rm --network host ghcr.io/play4cake/dns-resolver-checker
+```
+
+With Podman:
+
+```sh
 podman run --rm --network host ghcr.io/play4cake/dns-resolver-checker
 ```
 
 `--network host` matters: we check the network of your machine and not the one inside the container. On Docker Desktop (Windows, Mac) the container lives in a virtual machine, so use the script there instead.
 
-**Signed image.** Since 1.4.0 every published image carries a signed build provenance attestation (SLSA): it proves that the image was built by this repository's release workflow from the tagged commit. To check it, run `gh attestation verify oci://ghcr.io/play4cake/dns-resolver-checker:1.4.0 --repo play4cake/dns-resolver-checker` (GitHub CLI; the image digest is checked against the attestation).
+**Signed image.** Since 1.4.0 every published image carries a signed build provenance attestation (SLSA): it proves that the image was built by this repository's release workflow from the tagged commit. Check it with GitHub CLI:
+
+```sh
+gh attestation verify oci://ghcr.io/play4cake/dns-resolver-checker:1.4.0 \
+  --repo play4cake/dns-resolver-checker
+```
+
+The image digest is checked against the attestation.
 
 Or just the script:
 
@@ -98,12 +110,22 @@ It needs `curl` and `drill` (or `dig`). No root. It is tested in the busybox she
 | Debian / Ubuntu | `apt install curl ldnsutils` |
 | Fedora / Rocky / Alma | `dnf install curl ldns-utils` |
 
-Only some sections, or your own list of sites:
+Only some sections:
 
 ```sh
 sh dns-resolver-checker.sh dns sites
+```
+
+Your own list of sites:
+
+```sh
 SITES="example.org example.net" sh dns-resolver-checker.sh sites
-sh dns-resolver-checker.sh --lang ru        # output in Russian
+```
+
+The output is in English by default. For Russian add `--lang ru`, in a container too:
+
+```sh
+sh dns-resolver-checker.sh --lang ru
 ```
 
 <a id="en-how-to-read"></a>
@@ -146,7 +168,9 @@ With `--interval 3600 --telegram` it checks once an hour and writes only about *
 - At most one message an hour. If a problem is still there, it comes with the next check.
 - The same set of problems is not repeated for a day. If it was fixed, broke again and is still broken after that day, you get a new message. Want it sooner? Lower `TG_SAME_HOURS`.
 - Want to hear about fixes too? Set `TG_OK_MESSAGES=1`.
-- Have a [telegram-visord](https://github.com/play4cake/telegram-visord-notify) gateway? Add `TV_URL` and `TV_TOKEN`: messages go through it (problems as `warn`, the worst category as `crit`, tests and fixes quietly as `info`), and the bot becomes the fallback. If the gateway is down, the next check retries; after `TV_FALLBACK_AFTER` seconds messages go straight to the bot with a note. Only the gateway, no bot, works too.
+- Have a [telegram-visord](https://github.com/play4cake/telegram-visord-notify) gateway? Add `TV_URL` and `TV_TOKEN`: messages go through it, and the bot becomes the fallback. Only the gateway, no bot, works too.
+  - Problems are sent as `warn`, the worst category as `crit`, tests and fixes quietly as `info`.
+  - If the gateway is down, the next check retries. After `TV_FALLBACK_AFTER` seconds messages go straight to the bot with a note.
 
 **Make a bot:** write `/newbot` to [@BotFather](https://t.me/BotFather) and copy the token. Then write anything to your bot and open `https://api.telegram.org/bot<TOKEN>/getUpdates`: your chat ID is in `chat.id`.
 
@@ -155,11 +179,25 @@ With `--interval 3600 --telegram` it checks once an hour and writes only about *
 <a id="en-docker"></a>
 ## 🐳 Docker
 
+**1.** Get the files and make `telegram.env`:
+
 ```sh
 git clone https://github.com/play4cake/dns-resolver-checker.git
 cd dns-resolver-checker
-cp telegram.env.example telegram.env && chmod 600 telegram.env   # put your token and chat ID
-docker compose run --rm monitor --test-telegram                  # test message
+cp telegram.env.example telegram.env && chmod 600 telegram.env
+```
+
+Put your token and chat ID into `telegram.env`. `UI_LANG` there is the language of the messages: `en` or `ru`.
+
+**2.** Send a test message:
+
+```sh
+docker compose run --rm monitor --test-telegram
+```
+
+**3.** Start the monitoring and look at its log:
+
+```sh
 docker compose up -d monitor
 docker compose logs -f monitor
 ```
@@ -169,7 +207,7 @@ Update: `docker compose pull && docker compose up -d monitor`. Remove: `docker c
 <a id="en-podman"></a>
 ## 🦭 Podman
 
-`podman compose` works with the same file. For a server there is a Quadlet unit, so systemd starts it on boot:
+`podman compose` works with the same file. For a server there is a Quadlet unit, so systemd starts it on boot. Fill in `telegram.env` first, as in step 1 for [Docker](#en-docker), then:
 
 ```sh
 sudo install -d -m 700 /etc/dns-resolver-checker
@@ -189,7 +227,7 @@ Remove: stop the service, delete the unit and `/etc/dns-resolver-checker`, then 
 <a id="en-systemd"></a>
 ## 🐧 Without a container (systemd)
 
-The script alone, started by a systemd timer once an hour. Telegram works the same way as in the container. Install `curl` and `drill` (or `dig`) first, see [Quick start](#en-quick-start).
+The script alone, started by a systemd timer once an hour. Telegram works the same way as in the container. Install `curl` and `drill` (or `dig`) first, see [Quick start](#en-quick-start), and fill in `telegram.env` as in step 1 for [Docker](#en-docker).
 
 ```sh
 sudo install -m 755 dns-resolver-checker.sh /usr/local/bin/dns-resolver-checker
@@ -198,7 +236,12 @@ sudo install -m 600 telegram.env /etc/dns-resolver-checker/telegram.env
 sudo install -m 644 deploy/systemd/dns-resolver-checker.service deploy/systemd/dns-resolver-checker.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now dns-resolver-checker.timer
-sudo systemctl start dns-resolver-checker      # first check right now, without waiting for :00
+```
+
+The first check right now, without waiting for :00, and its log:
+
+```sh
+sudo systemctl start dns-resolver-checker
 journalctl -u dns-resolver-checker -f
 ```
 
@@ -230,14 +273,22 @@ curl -s http://127.0.0.1:1111/status.txt
 Copy `targets.example.conf` to `targets.conf` and put your servers there:
 
 ```
-# NAME        CHECK  HOST           PARAMETER
-my-vps-ssh    ssh    203.0.113.10   22            # TCP + SSH banner
-my-panel      tcp    203.0.113.10   8443          # only TCP
-my-site       https  example.org    203.0.113.10  # straight to your server, past DNS and CDN
-my-site-cdn   https  example.org    -             # normal DNS
+my-vps-ssh    ssh    203.0.113.10   22
+my-panel      tcp    203.0.113.10   8443
+my-site       https  example.org    203.0.113.10
+my-site-cdn   https  example.org    -
 ```
 
-The script finds `targets.conf` next to itself or in `/etc/dns-resolver-checker/`, or you can use `-c FILE`. If a line has a mistake, the script stops and shows its number. In containers uncomment the `targets.conf` line in `compose.yaml` or in the Quadlet unit. The file must be readable for everyone (`chmod 644`), because the container does not run as root.
+The columns are the name, the check, the host and a parameter:
+
+- `ssh`: TCP and the SSH banner, the parameter is the port.
+- `tcp`: only a TCP connection, the parameter is the port.
+- `https` with an IP address: straight to your server, past DNS and CDN.
+- `https` with `-`: normal DNS.
+
+The script finds `targets.conf` next to itself or in `/etc/dns-resolver-checker/`, or you can use `-c FILE`. If a line has a mistake, the script stops and shows its number.
+
+In containers uncomment the `targets.conf` line in `compose.yaml` or in the Quadlet unit. The file must be readable for everyone (`chmod 644`), because the container does not run as root.
 
 <a id="en-settings"></a>
 ## ⚙️ Settings
@@ -272,7 +323,9 @@ The script finds `targets.conf` next to itself or in `/etc/dns-resolver-checker/
 2. Cloudflare and Quad9 can say who they are (`id.server`), and Google has to come from Google's networks.
 3. Every resolver has its own address for talking to the internet. If two different companies share one, somebody stands in between.
 
-**Sites.** DNS and network are checked separately. The answer of your DNS is compared with DNS-over-HTTPS. A different address is fine if the certificate there is valid, that's how CDNs work. Then the script connects to the real address, so a DNS problem can't hide a network one. If TLS fails, it tries the same IP with the name `example.com`: if that works, the name is what gets blocked.
+**Sites.** DNS and network are checked separately. The answer of your DNS is compared with DNS-over-HTTPS. A different address is fine if the certificate there is valid, that's how CDNs work.
+
+Then the script connects to the real address, so a DNS problem can't hide a network one. If TLS fails, it tries the same IP with the name `example.com`: if that works, the name is what gets blocked.
 
 A lost packet is not a block, so every DNS query without an answer is sent twice. Of each page the script reads at most 128 KB, about 2 MB for the whole run. The 16 KB freeze can be seen only on pages bigger than that, so the table shows the size.
 
@@ -342,16 +395,28 @@ Found a bug or a false alarm? Open an [issue](https://github.com/play4cake/dns-r
 <a id="ru-quick-start"></a>
 ## 🚀 Быстрый старт
 
-В контейнере:
+В контейнере, с Docker:
 
 ```sh
 docker run --rm --network host ghcr.io/play4cake/dns-resolver-checker --lang ru
+```
+
+С Podman:
+
+```sh
 podman run --rm --network host ghcr.io/play4cake/dns-resolver-checker --lang ru
 ```
 
 `--network host` важен: проверяется сеть вашей машины, а не сеть внутри контейнера. В Docker Desktop (Windows, Mac) контейнер живёт в виртуальной машине, там лучше запускать сам скрипт.
 
-**Подпись образа.** Начиная с 1.4.0 у каждого опубликованного образа есть подписанная аттестация происхождения сборки (SLSA): она подтверждает, что образ собран процессом релиза этого репозитория из коммита с тегом. Проверка: `gh attestation verify oci://ghcr.io/play4cake/dns-resolver-checker:1.4.0 --repo play4cake/dns-resolver-checker` (GitHub CLI; дайджест образа сверяется с аттестацией).
+**Подпись образа.** Начиная с 1.4.0 у каждого опубликованного образа есть подписанная аттестация происхождения сборки (SLSA): она подтверждает, что образ собран процессом релиза этого репозитория из коммита с тегом. Проверка через GitHub CLI:
+
+```sh
+gh attestation verify oci://ghcr.io/play4cake/dns-resolver-checker:1.4.0 \
+  --repo play4cake/dns-resolver-checker
+```
+
+Дайджест образа сверяется с аттестацией.
 
 Или просто скрипт:
 
@@ -370,11 +435,22 @@ sh dns-resolver-checker.sh --lang ru
 | Debian / Ubuntu | `apt install curl ldnsutils` |
 | Fedora / Rocky / Alma | `dnf install curl ldns-utils` |
 
-Только нужные разделы или свой список сайтов:
+Только нужные разделы:
 
 ```sh
 sh dns-resolver-checker.sh --lang ru dns sites
+```
+
+Свой список сайтов:
+
+```sh
 SITES="example.org example.net" sh dns-resolver-checker.sh --lang ru sites
+```
+
+По умолчанию вывод на английском. Русский включает `--lang ru`, в контейнере тоже:
+
+```sh
+sh dns-resolver-checker.sh --lang ru
 ```
 
 <a id="ru-how-to-read"></a>
@@ -417,7 +493,9 @@ SITES="example.org example.net" sh dns-resolver-checker.sh --lang ru sites
 - Не больше одного сообщения в час. Если проблема ещё держится, она придёт со следующей проверкой.
 - Тот же набор проблем не повторяется сутки. Если всё починилось, сломалось снова и через сутки ещё не работает, придёт новое сообщение. Нужно быстрее? Уменьшите `TG_SAME_HOURS`.
 - Хотите знать и об исправлениях? Поставьте `TG_OK_MESSAGES=1`.
-- Есть шлюз [telegram-visord](https://github.com/play4cake/telegram-visord-notify)? Добавьте `TV_URL` и `TV_TOKEN`: сообщения пойдут через него (проблемы — `warn`, самая серьёзная категория — `crit`, тест и «исправилось» — тихо, `info`), а бот станет запасным путём. Шлюз недоступен — повтор следующей проверкой; дольше `TV_FALLBACK_AFTER` секунд — напрямую ботом с пометкой. Можно и только шлюз, без бота.
+- Есть шлюз [telegram-visord](https://github.com/play4cake/telegram-visord-notify)? Добавьте `TV_URL` и `TV_TOKEN`: сообщения пойдут через него, а бот станет запасным путём. Можно и только шлюз, без бота.
+  - Проблемы уходят как `warn`, самая серьёзная категория как `crit`, тест и «исправилось» тихо, как `info`.
+  - Если шлюз недоступен, отправку повторит следующая проверка. Через `TV_FALLBACK_AFTER` секунд сообщения пойдут напрямую ботом с пометкой.
 
 **Как сделать бота:** напишите `/newbot` боту [@BotFather](https://t.me/BotFather) и скопируйте токен. Потом напишите что угодно своему боту и откройте `https://api.telegram.org/bot<TOKEN>/getUpdates`: ID чата лежит в `chat.id`.
 
@@ -426,11 +504,25 @@ SITES="example.org example.net" sh dns-resolver-checker.sh --lang ru sites
 <a id="ru-docker"></a>
 ## 🐳 Docker
 
+**1.** Скачайте файлы и создайте `telegram.env`:
+
 ```sh
 git clone https://github.com/play4cake/dns-resolver-checker.git
 cd dns-resolver-checker
-cp telegram.env.example telegram.env && chmod 600 telegram.env   # впишите токен, ID чата и UI_LANG=ru
-docker compose run --rm monitor --test-telegram                  # тестовое сообщение
+cp telegram.env.example telegram.env && chmod 600 telegram.env
+```
+
+Впишите в `telegram.env` токен и ID чата. `UI_LANG` там задаёт язык сообщений: `en` или `ru`.
+
+**2.** Отправьте тестовое сообщение:
+
+```sh
+docker compose run --rm monitor --test-telegram
+```
+
+**3.** Запустите мониторинг и посмотрите его журнал:
+
+```sh
 docker compose up -d monitor
 docker compose logs -f monitor
 ```
@@ -440,7 +532,7 @@ docker compose logs -f monitor
 <a id="ru-podman"></a>
 ## 🦭 Podman
 
-`podman compose` работает с тем же файлом. Для сервера есть Quadlet-юнит, и systemd сам запускает его после перезагрузки:
+`podman compose` работает с тем же файлом. Для сервера есть Quadlet-юнит, и systemd сам запускает его после перезагрузки. Сначала заполните `telegram.env`, как в шаге 1 для [Docker](#ru-docker), затем:
 
 ```sh
 sudo install -d -m 700 /etc/dns-resolver-checker
@@ -451,7 +543,7 @@ sudo systemctl start dns-resolver-checker
 journalctl -u dns-resolver-checker -f
 ```
 
-Время в алертах в UTC. Поменяйте `TZ=` в юните на свой пояс, например `Europe/Moscow`.
+Время в алертах в UTC. Поменяйте `TZ=` в юните на свой пояс, например `Europe/Berlin`.
 
 Удалить: остановите службу, удалите юнит и `/etc/dns-resolver-checker`, затем `systemctl daemon-reload` и `podman volume rm dns-resolver-checker-state`.
 
@@ -460,7 +552,7 @@ journalctl -u dns-resolver-checker -f
 <a id="ru-systemd"></a>
 ## 🐧 Без контейнера (systemd)
 
-Только скрипт: таймер systemd запускает его раз в час. Telegram работает так же, как в контейнере. Сначала поставьте `curl` и `drill` (или `dig`), см. [Быстрый старт](#ru-quick-start).
+Только скрипт: таймер systemd запускает его раз в час. Telegram работает так же, как в контейнере. Сначала поставьте `curl` и `drill` (или `dig`), см. [Быстрый старт](#ru-quick-start), и заполните `telegram.env`, как в шаге 1 для [Docker](#ru-docker).
 
 ```sh
 sudo install -m 755 dns-resolver-checker.sh /usr/local/bin/dns-resolver-checker
@@ -469,15 +561,20 @@ sudo install -m 600 telegram.env /etc/dns-resolver-checker/telegram.env
 sudo install -m 644 deploy/systemd/dns-resolver-checker.service deploy/systemd/dns-resolver-checker.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now dns-resolver-checker.timer
-sudo systemctl start dns-resolver-checker      # первая проверка сразу, не дожидаясь :00
+```
+
+Первая проверка сразу, не дожидаясь :00, и её журнал:
+
+```sh
+sudo systemctl start dns-resolver-checker
 journalctl -u dns-resolver-checker -f
 ```
 
 - Каждый прогон идёт от временного пользователя без root (`DynamicUser`). Что уже ушло в Telegram, хранится в `/var/lib/dns-resolver-checker`.
-- «Найдены проблемы» (код 1) — не сбой юнита. Юнит падает, только если скрипт не смог запуститься.
+- «Найдены проблемы» (код выхода 1) не считается сбоем юнита. Юнит падает, только если скрипт не смог запуститься.
 - Таймер срабатывает не секунда в секунду, поэтому в юните `TG_MIN_GAP=3000`. Значение из `telegram.env` важнее.
 - Свои серверы: положите `targets.conf` в `/etc/dns-resolver-checker/` с `chmod 644`.
-- Страницы статуса в этом режиме нет: ей нужен постоянно работающий скрипт. Нужна — запускайте [контейнер](#ru-podman).
+- Страницы статуса в этом режиме нет: ей нужен постоянно работающий скрипт. Если она нужна, запускайте [контейнер](#ru-podman).
 
 Удалить: `sudo systemctl disable --now dns-resolver-checker.timer` и `sudo systemctl clean --what=state dns-resolver-checker`, затем удалите оба юнита, `/usr/local/bin/dns-resolver-checker` и `/etc/dns-resolver-checker` и выполните `sudo systemctl daemon-reload`.
 
@@ -501,14 +598,22 @@ curl -s http://127.0.0.1:1111/status.txt
 Скопируйте `targets.example.conf` в `targets.conf` и впишите свои серверы:
 
 ```
-# ИМЯ         ВИД    ХОСТ           ПАРАМЕТР
-my-vps-ssh    ssh    203.0.113.10   22            # TCP + баннер SSH
-my-panel      tcp    203.0.113.10   8443          # только TCP
-my-site       https  example.org    203.0.113.10  # прямо на ваш сервер, мимо DNS и CDN
-my-site-cdn   https  example.org    -             # обычный DNS
+my-vps-ssh    ssh    203.0.113.10   22
+my-panel      tcp    203.0.113.10   8443
+my-site       https  example.org    203.0.113.10
+my-site-cdn   https  example.org    -
 ```
 
-Скрипт ищет `targets.conf` рядом с собой или в `/etc/dns-resolver-checker/`, или укажите его через `-c FILE`. Если в строке ошибка, скрипт остановится и назовёт её номер. Для контейнера раскомментируйте строку с `targets.conf` в `compose.yaml` или в Quadlet-юните. Файл должен быть доступен на чтение всем (`chmod 644`), потому что контейнер работает не от root.
+Столбцы: имя, вид проверки, хост и параметр:
+
+- `ssh`: TCP и баннер SSH, параметр задаёт порт.
+- `tcp`: только TCP-соединение, параметр задаёт порт.
+- `https` с IP-адресом: прямо на ваш сервер, мимо DNS и CDN.
+- `https` с `-`: обычный DNS.
+
+Скрипт ищет `targets.conf` рядом с собой или в `/etc/dns-resolver-checker/`, или укажите его через `-c FILE`. Если в строке ошибка, скрипт остановится и назовёт её номер.
+
+Для контейнера раскомментируйте строку с `targets.conf` в `compose.yaml` или в Quadlet-юните. Файл должен быть доступен на чтение всем (`chmod 644`), потому что контейнер работает не от root.
 
 <a id="ru-settings"></a>
 ## ⚙️ Настройки
@@ -529,7 +634,7 @@ my-site-cdn   https  example.org    -             # обычный DNS
 | | `TG_MIN_GAP` | `3600` | секунд между сообщениями |
 | | `TG_SAME_HOURS` | `24` | через сколько часов повторять тот же набор |
 | | `TG_API_URL` | Telegram | свой сервер Bot API |
-| | `TV_URL`, `TV_TOKEN` | выключено | необязательный шлюз алертов [telegram-visord](https://github.com/play4cake/telegram-visord-notify); бот — запасной путь |
+| | `TV_URL`, `TV_TOKEN` | выключено | необязательный шлюз алертов [telegram-visord](https://github.com/play4cake/telegram-visord-notify); бот остаётся запасным путём |
 | | `TV_FALLBACK_AFTER` | `600` | сколько секунд шлюз может молчать, прежде чем сообщения пойдут напрямую ботом |
 
 <a id="ru-how-it-works"></a>
@@ -543,7 +648,9 @@ my-site-cdn   https  example.org    -             # обычный DNS
 2. Cloudflare и Quad9 умеют говорить, кто они (`id.server`), а Google должен приходить из сетей Google.
 3. У каждого резолвера свой адрес для выхода в интернет. Если он общий у двух разных компаний, между вами кто-то стоит.
 
-**Сайты.** DNS и сеть проверяются отдельно. Ответ вашего DNS сравнивается с DNS-over-HTTPS. Другой адрес это нормально, если сертификат там верный: так работают CDN. Потом скрипт подключается к настоящему адресу, чтобы проблема с DNS не скрывала проблему с сетью. Если TLS не проходит, он пробует тот же IP с именем `example.com`: если так работает, значит, блокируют именно имя.
+**Сайты.** DNS и сеть проверяются отдельно. Ответ вашего DNS сравнивается с DNS-over-HTTPS. Другой адрес это нормально, если сертификат там верный: так работают CDN.
+
+Потом скрипт подключается к настоящему адресу, чтобы проблема с DNS не скрывала проблему с сетью. Если TLS не проходит, он пробует тот же IP с именем `example.com`: если так работает, значит, блокируют именно имя.
 
 Потерянный пакет это ещё не блокировка, поэтому DNS-запрос без ответа отправляется второй раз. От каждой страницы читается не больше 128 КБ, за весь прогон около 2 МБ. Зависание на 16 КБ видно только на страницах больше этого размера, поэтому в таблице есть размер.
 
