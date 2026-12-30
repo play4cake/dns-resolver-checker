@@ -18,7 +18,8 @@ jobs:
     permissions:
       contents: read
       packages: write
-      # signed build provenance (actions/attest): a Sigstore certificate for this run, stored by GitHub
+      # EN: signed build provenance (actions/attest): a Sigstore certificate for this run, stored by GitHub
+      # RU: подписанное подтверждение сборки (actions/attest): сертификат Sigstore для этого запуска, хранит GitHub
       id-token: write
       attestations: write
     steps:
@@ -59,8 +60,10 @@ jobs:
           provenance: false
           tags: ${{ steps.version.outputs.tags }}
 
-      # Proof that this repository and this workflow built the image (all platforms). Check before use:
-      #   gh attestation verify oci://ghcr.io/<owner>/<repo>:<version> -R <owner>/<repo>
+      # EN: Proof that this repository and this workflow built the image (all platforms). Check before use:
+      #     gh attestation verify oci://ghcr.io/<owner>/<repo>:<version> -R <owner>/<repo>
+      # RU: Подтверждение, что образ (все платформы) собрали этот репозиторий и этот workflow. Проверка перед использованием:
+      #     gh attestation verify oci://ghcr.io/<owner>/<repo>:<version> -R <owner>/<repo>
       - name: Build provenance attestation
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fake curl for tests/verdicts.sh: answers like the real one for every kind of blocking.
+# EN: Fake curl for tests/verdicts.sh: answers like the real one for every kind of blocking.
+# RU: Поддельный curl для tests/verdicts.sh: отвечает как настоящий для каждого вида блокировки.
 url="" ip="" stdin=0
 while (( $# )); do
   case "$1" in

@@ -84,7 +84,8 @@ jobs:
       - name: Build
         run: ${{ matrix.engine }} build -t localhost/checker:test .
 
-      # 0 - clean, 1 - something was found (fine for a GitHub runner), 2 - could not start
+      # EN: 0 - clean, 1 - something was found (fine for a GitHub runner), 2 - could not start
+      # RU: 0 - чисто, 1 - что-то найдено (нормально для GitHub runner), 2 - не удалось запустить
       - name: One check, locked down like in compose.yaml and the Quadlet unit
         run: |
           set +e

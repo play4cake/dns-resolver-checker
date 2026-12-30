@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fake dig for tests/verdicts.sh. MODE: clean, intercept, down, evil (nasty characters), loss (first query is lost)
+# EN: Fake dig for tests/verdicts.sh. MODE: clean, intercept, down, evil (nasty characters), loss (first query is lost)
+# RU: Поддельный dig для tests/verdicts.sh. MODE: clean, intercept, down, evil (опасные символы), loss (первый запрос теряется)
 srv="" name="" type=A
 for a in "$@"; do case "$a" in @*) srv=${a#@} ;; +*|CH) ;; A|TXT) type=$a ;; *) name=$a ;; esac; done
 answer() { printf ';; ->>HEADER<<- opcode: QUERY, status: %s, id: 1\n' "$1"; [[ -n "${2:-}" ]] && printf '%s. 60 IN %s %s\n' "$name" "$type" "$2"; printf ';; Query time: 5 msec\n'; exit 0; }
