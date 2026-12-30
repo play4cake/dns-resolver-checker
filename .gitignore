@@ -1,10 +1,10 @@
-# your servers and your bot token: never publish them
+# your servers and your bot token: never publish them · ваши серверы и токен вашего бота: не публиковать
 targets*.conf*
 !targets.example.conf
 *.env
 *.env?*
 !*.env.example
-# editor leftovers
+# editor leftovers · остатки редакторов
 *.bak
 *.old
 *.save

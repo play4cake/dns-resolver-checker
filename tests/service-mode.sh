@@ -1,6 +1,8 @@
 #!/bin/sh
-# Service mode: a problem must disappear from the status after it is fixed, and --healthcheck must be happy.
-# Takes about 70 seconds (60 is the smallest interval).
+# EN: Service mode: a problem must disappear from the status after it is fixed, and --healthcheck must be happy.
+#   Takes about 70 seconds (60 is the smallest interval).
+# RU: Режим сервиса: исправленная проблема должна пропасть из статуса, а --healthcheck должен быть доволен.
+#   Занимает около 70 секунд (60 - самый маленький интервал).
 set -eu
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)

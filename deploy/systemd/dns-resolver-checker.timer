@@ -1,12 +1,15 @@
-# Starts dns-resolver-checker.service every hour at :00 (and after boot, if a run was missed while the machine
-# was off). Another interval: change OnCalendar, for example "*:0/30" for every 30 minutes, and TG_MIN_GAP to match.
+# EN: Starts dns-resolver-checker.service every hour at :00 (and after boot, if a run was missed while the machine
+#   was off). Another interval: change OnCalendar, for example "*:0/30" for every 30 minutes, and TG_MIN_GAP to match.
+# RU: Запускает dns-resolver-checker.service каждый час в :00 (и после загрузки, если запуск пропущен, пока машина
+#   была выключена). Другой интервал: измените OnCalendar, например "*:0/30" для каждых 30 минут, и под него TG_MIN_GAP.
 [Unit]
 Description=dns-resolver-checker: hourly check
 
 [Timer]
 OnCalendar=hourly
 Persistent=true
-# a few minutes after boot, so the network and your own servers are up first
+# EN: a few minutes after boot, so the network and your own servers are up first
+# RU: через несколько минут после загрузки, чтобы сначала поднялись сеть и ваши серверы
 OnBootSec=5min
 AccuracySec=1min
 

@@ -1,21 +1,34 @@
-# Works with docker compose and podman compose.
+# EN: Works with docker compose and podman compose.
 #
-# Monitoring (a check every hour, Telegram only about new problems):
-#   cp telegram.env.example telegram.env && chmod 600 telegram.env    # put your token and chat
-#   docker compose up -d monitor
-#   docker compose logs -f monitor
+#   Monitoring (a check every hour, Telegram only about new problems):
+#     cp telegram.env.example telegram.env && chmod 600 telegram.env    # put your token and chat
+#     docker compose up -d monitor
+#     docker compose logs -f monitor
 #
-# One check with tables:
-#   docker compose run --rm check
-#   docker compose run --rm check --lang ru dns sites
+#   One check with tables:
+#     docker compose run --rm check
+#     docker compose run --rm check --lang ru dns sites
 #
-# Your servers: cp targets.example.conf targets.conf, edit it and uncomment the targets.conf lines below.
-# Don't uncomment them without the file: docker would create an empty folder instead.
+#   Your servers: cp targets.example.conf targets.conf, edit it and uncomment the targets.conf lines below.
+#   Don't uncomment them without the file: docker would create an empty folder instead.
+# RU: Работает с docker compose и podman compose.
+#
+#   Мониторинг (проверка каждый час, в Telegram только о новых проблемах):
+#     cp telegram.env.example telegram.env && chmod 600 telegram.env    # впишите свой токен и чат
+#     docker compose up -d monitor
+#     docker compose logs -f monitor
+#
+#   Одна проверка с таблицами:
+#     docker compose run --rm check
+#     docker compose run --rm check --lang ru dns sites
+#
+#   Свои серверы: cp targets.example.conf targets.conf, отредактируйте файл и раскомментируйте строки с targets.conf ниже.
+#   Не раскомментируйте их без файла: docker создал бы вместо него пустую папку.
 
 x-base: &base
   image: ghcr.io/play4cake/dns-resolver-checker:latest
-  # build: .                                  # build it yourself instead of downloading
-  network_mode: host                          # network and DNS of the host, not the NAT of the container
+  # build: .                                  # build it yourself instead of downloading · собрать самим, а не скачивать
+  network_mode: host   # network and DNS of the host, not the NAT of the container · сеть и DNS хоста, а не NAT контейнера
   read_only: true
   tmpfs: [/tmp]
   cap_drop: [ALL]
@@ -40,7 +53,9 @@ services:
 
   check:
     <<: *base
-    profiles: ["manual"]                      # not started by "up", only by "run --rm check"
+    # EN: not started by "up", only by "run --rm check"
+    # RU: не запускается через "up", только "run --rm check"
+    profiles: ["manual"]
     # volumes:
     #   - ./targets.conf:/etc/dns-resolver-checker/targets.conf:ro,z
 
